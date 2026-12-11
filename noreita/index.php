@@ -965,9 +965,9 @@ function def(ApplicationContext $context): void {
   //読み込み
   try {
     $posts = $repository->listThreads($start, $page_def);
+    $replies_shown = Config::int('board.replies_shown');
 
     $i = 0;
-    $j = 0;
     while ($i < Config::int('board.page_size')) {
       $bbsline = $posts[$i] ?? false;
       if (empty($bbsline)) {
@@ -977,35 +977,20 @@ function def(ApplicationContext $context): void {
       $bbsline['thumb_avif'] = '';
       $oya_id = $bbsline["tid"]; //スレのid(親番号)を取得
       $posts_i = $repository->findReplies((int)$oya_id);
-      $reply_index = 0;
-      $j = 0;
-      $flag = true;
-      while ($flag == true) {
-        $_pchext = pathinfo($bbsline['pchfile'], PATHINFO_EXTENSION);
-        if ($_pchext === 'chi') {
-          $bbsline['pchfile'] = ''; //litaChixは動画リンクを出さない
-        }
-        // 拡張子がない場合やctypeがimgの場合は動画リンクを出さない
-        if ($_pchext === '' || $bbsline['pchfile'] === '' || (isset($bbsline['ctype']) && $bbsline['ctype'] === 'img')) {
-          $bbsline['pchfile'] = '';
-        }
-        $res = $posts_i[$reply_index] ?? false;
-        $reply_index++;
-        if ($res) {
-          $res['thumb'] = $res['thumbnail'] ?? '';
-          $res['thumb_avif'] = '';
-        }
-        if (empty($res)) { //レスがなくなったら
-          $bbsline['res_num'] = $j; //スレのレス数
-          $bbsline['res_d_su'] = $j - Config::int('board.replies_shown'); //スレのレス省略数
-          if ($j > Config::int('board.replies_shown')) { //スレのレス数が規定より多いと
-            $bbsline['rflag'] = true; //省略フラグtrue
-          } else {
-            $bbsline['rflag'] = false; //省略フラグfalse
-          }
-          $flag = false;
-          break;
-        } //抜ける
+      $reply_count = count($posts_i);
+      $bbsline['res_num'] = $reply_count;
+      $bbsline['res_d_su'] = max(0, $reply_count - $replies_shown);
+      $bbsline['rflag'] = $bbsline['res_d_su'] > 0;
+
+      // 作業ファイルや動画のない親記事には再生リンクを出さない。
+      $_pchext = pathinfo($bbsline['pchfile'], PATHINFO_EXTENSION);
+      if ($_pchext === 'chi' || $_pchext === '' || ($bbsline['ctype'] ?? '') === 'img') {
+        $bbsline['pchfile'] = '';
+      }
+      for ($j = $bbsline['res_d_su']; $j < $reply_count; $j++) {
+        $res = $posts_i[$j];
+        $res['thumb'] = $res['thumbnail'] ?? '';
+        $res['thumb_avif'] = '';
         $res['resno'] = ($j + 1); //レス番号
         // http、https以外のURLの場合表示しない
         if (!filter_var($res['a_url'], FILTER_VALIDATE_URL) || !preg_match('|^https?://.*$|', $res['a_url'])) {
@@ -1015,8 +1000,7 @@ function def(ApplicationContext $context): void {
         //日付をUNIX時間に変換して設定どおりにフォーマット
         $res['created'] = date(Config::string('board.date_format'), strtotime($res['created']));
         $res['modified'] = date(Config::string('board.date_format'), strtotime($res['modified']));
-        $bbsline['res'][$j] = $res;
-        $j++;
+        $bbsline['res'][] = $res;
       }
       // http、https以外のURLの場合表示しない
       if (!filter_var($bbsline['a_url'], FILTER_VALIDATE_URL) || !preg_match('|^https?://.*$|', $bbsline['a_url'])) {
@@ -1037,7 +1021,7 @@ function def(ApplicationContext $context): void {
       $i++;
     }
 
-    $dat['dsp_res'] = Config::int('board.replies_shown');
+    $dat['dsp_res'] = $replies_shown;
     $dat['path'] = Config::string('paths.images');
 
     echo $template_engine->render(MAINFILE, $dat);

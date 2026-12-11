@@ -378,6 +378,50 @@ PHP;
     }
   });
 
+  integration_test('public list formats only the displayed replies', static function () use (
+    $webroot, $base_url, $cookie_jar, $config_local
+  ): bool {
+    $config_path = $webroot . '/config.local.php';
+    $config = require $config_path;
+    $config['database']['name'] = 'reply_preview';
+    $config['features']['external_image_thumbnail'] = true;
+    $db_file = $webroot . '/reply_preview.db';
+    $db = new PDO('sqlite:' . $db_file);
+    (new DatabaseMigrator($db, $db_file, $webroot . '/backup'))->migrate();
+    $repository = new BoardRepository($db);
+    // Loopback is rejected locally without a network request.
+    $image_url = 'https://127.0.0.1/omitted-reply.png';
+    $failure_file = $webroot . '/thumbnail/.external-image-failures/' . hash('sha256', $image_url) . '.failure.dat';
+    $post = ['invz' => 0, 'a_name' => 'Tester', 'a_url' => '', 'picfile' => '', 'pchfile' => '', 'sub' => 'Replies'];
+    $parent = $repository->insertPost(['thread' => 1, 'age' => 1, 'tree' => 1, 'com' => 'Parent post'] + $post);
+    foreach ([$image_url, 'Visible earlier reply', 'Visible latest reply'] as $index => $comment) {
+      $repository->insertPost(['thread' => 0, 'parent' => $parent, 'comid' => $index + 1, 'com' => $comment] + $post);
+    }
+    try {
+      foreach (['eda', 'monoreita'] as $theme) {
+        $config['paths']['theme'] = $theme;
+        foreach ([2, 0] as $limit) {
+          $config['board']['replies_shown'] = $limit;
+          file_put_contents($config_path, "<?php return " . var_export($config, true) . ";\n");
+          [$status, $body] = http_request($base_url, $cookie_jar);
+          clearstatcache(true, $failure_file);
+          $earlier = strpos($body, 'Visible earlier reply');
+          $latest = strpos($body, 'Visible latest reply');
+          if ($status !== 200 || !str_contains($body, 'レス' . (3 - $limit) . '件省略')
+            || str_contains($body, $image_url) || is_file($failure_file)
+            || ($limit === 0 ? ($earlier !== false || $latest !== false)
+              : ($earlier === false || $latest === false || $earlier >= $latest))) {
+            throw new RuntimeException("Unexpected reply preview for {$theme} with limit {$limit}");
+          }
+        }
+      }
+      return true;
+    } finally {
+      file_put_contents($config_path, $config_local);
+      if (is_file($failure_file)) unlink($failure_file);
+    }
+  });
+
   $shared_assets = [
     'assets/js/appFit.js',
     'assets/js/dynamicPalette.js',
