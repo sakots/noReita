@@ -50,12 +50,16 @@ final class ImageService {
   }
 
   private static function isDecodableImage(string $file_path, string $mime_type): bool {
+    return self::decodeImage($file_path, $mime_type) !== false;
+  }
+
+  private static function decodeImage(string $file_path, string $mime_type): GdImage|false {
     $decoder = self::UPLOAD_IMAGE_TYPES[$mime_type]['decoder'] ?? null;
     if (!is_string($decoder) || !function_exists($decoder)) return false;
     $frame = $mime_type === 'image/webp' ? self::readWebpFirstFrame($file_path) : null;
     if ($frame === false) return false;
     try {
-      return ($frame === null ? @$decoder($file_path) : @imagecreatefromstring($frame)) !== false;
+      return $frame === null ? @$decoder($file_path) : @imagecreatefromstring($frame);
     } catch (Throwable) {
       return false;
     }
@@ -79,19 +83,9 @@ final class ImageService {
     int $max_width = 0,
     int $max_height = 0
   ): array {
-    $format = self::UPLOAD_IMAGE_TYPES[$mime_type] ?? null;
-    if ($format === null || !function_exists($format['decoder']) || !function_exists($format['encoder'])) {
-      throw new ImageUploadException('The detected image format is not supported by this server.', 415);
-    }
-    $frame = $mime_type === 'image/webp' ? self::readWebpFirstFrame($source) : null;
-    if ($frame === false) {
-      throw new ImageUploadException('The WebP frame dimensions are invalid.', 400);
-    }
-
-    $image = $frame === null ? @call_user_func($format['decoder'], $source) : @imagecreatefromstring($frame);
-    unset($frame);
+    $image = self::decodeImage($source, $mime_type);
     if ($image === false) {
-      throw new ImageUploadException('The uploaded image could not be processed.', 422);
+      throw new ImageUploadException('Unsupported image format.', 400);
     }
 
     try {
@@ -758,11 +752,6 @@ final class ImageService {
       || $width > $max_width || $height > $max_height) {
       throw new ImageUploadException('The uploaded image dimensions exceed the limit.', 400);
     }
-    // GDが画素データを展開する前に、ヘッダーの寸法を制限する。
-    if (!self::isDecodableImage($temporary_file, $mime)) {
-      throw new ImageUploadException('Unsupported image format.', 400);
-    }
-
     $image_dir = rtrim($image_dir, '/\\') . DIRECTORY_SEPARATOR;
     if (!is_dir($image_dir) || !is_writable($image_dir)) {
       throw new RuntimeException('Image directory is not writable.');
@@ -771,23 +760,16 @@ final class ImageService {
     $extension = self::UPLOAD_IMAGE_TYPES[$output_mime]['extension'];
     $filename = self::newOekakiImageFilename($image_dir, $extension);
     $destination = $image_dir . $filename;
-    // 同一ファイルシステム内でrename()を原子的に行えるよう、公開先と同じディレクトリで準備する。
-    $staged_source = tempnam($image_dir, '.noreita_upload_source_');
+    // 元画像はPHPのアップロード一時領域から読み、変換済みの画像だけを公開先と同じファイルシステムで準備する。
     $staged_image = tempnam($image_dir, '.noreita_upload_image_');
-    if ($staged_source === false || $staged_image === false) {
-      if (is_string($staged_source)) safe_unlink($staged_source);
-      if (is_string($staged_image)) safe_unlink($staged_image);
+    if ($staged_image === false) {
       throw new RuntimeException('Failed to prepare uploaded image.');
     }
 
     try {
-      if (!move_uploaded_file($temporary_file, $staged_source)) {
-        throw new RuntimeException('Failed to store uploaded image.');
-      }
       $saved_image = self::reencodeUploadedImage(
-        $staged_source, $staged_image, $mime, $output_mime, $resize_width, $resize_height
+        $temporary_file, $staged_image, $mime, $output_mime, $resize_width, $resize_height
       );
-      safe_unlink($staged_source);
       if (is_file($destination) || !rename($staged_image, $destination)) {
         throw new RuntimeException('Failed to finalize uploaded image.');
       }
@@ -799,7 +781,6 @@ final class ImageService {
         'thumbnail' => $thumbnail, 'nsfw' => $nsfw, 'ctype' => 'img',
       ];
     } catch (Throwable $e) {
-      safe_unlink($staged_source);
       safe_unlink($staged_image);
       self::deleteRelatedFiles($image_dir, $filename);
       throw $e;
