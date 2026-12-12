@@ -526,7 +526,7 @@ final class ImageService {
   }
 
   /**
-   * Return valid pending images with only the operational data required by the administrator.
+   * Return valid pending images in display order, without inspecting their related files.
    *
    * @return array<int,array<string,int|string|bool>>
    */
@@ -538,12 +538,6 @@ final class ImageService {
       $image_path = $temp_dir . $image['filename'];
       $modified = @filemtime($image_path);
       if ($modified === false) continue;
-      $related = self::temporaryRelatedFilePaths($temp_dir, (string)$image['base_name']);
-      $bytes = 0;
-      foreach ($related as $path) {
-        $size = @filesize($path);
-        if ($size !== false && $size > 0) $bytes += $size;
-      }
       $age = max(0, $now - $modified);
       $entries[] = [
         'filename' => (string)$image['filename'],
@@ -553,13 +547,23 @@ final class ImageService {
         'modified_at' => $modified,
         'age_seconds' => $age,
         'expired' => $age > max(0, $limit_days) * 86400,
-        'related_files' => count($related),
-        'related_bytes' => $bytes,
       ];
     }
     usort($entries, static fn(array $left, array $right): int => $right['modified_at'] <=> $left['modified_at']
       ?: strcmp((string)$left['filename'], (string)$right['filename']));
     return $entries;
+  }
+
+  /** @return array{related_files:int,related_bytes:int} */
+  public static function temporaryImageStorage(string $temp_dir, string $filename): array {
+    $temp_dir = rtrim($temp_dir, '/\\') . DIRECTORY_SEPARATOR;
+    $related = self::temporaryRelatedFilePaths($temp_dir, pathinfo($filename, PATHINFO_FILENAME));
+    $bytes = 0;
+    foreach ($related as $path) {
+      $size = @filesize($path);
+      if ($size !== false && $size > 0) $bytes += $size;
+    }
+    return ['related_files' => count($related), 'related_bytes' => $bytes];
   }
 
   /**

@@ -2591,9 +2591,8 @@ function admin_temporary_images(ApplicationContext $context): void {
     $page = (int)$validated_page;
   }
   try {
-    $temporary_images = ImageService::temporaryImageEntries(
-      Config::string('paths.temporary'), Config::int('limits.temporary_days')
-    );
+    $temp_dir = Config::string('paths.temporary');
+    $temporary_images = ImageService::temporaryImageEntries($temp_dir, Config::int('limits.temporary_days'));
     $total = count($temporary_images);
     $per_page = Config::int('admin.temporary_images_per_page');
     $total_pages = max(1, (int)ceil($total / $per_page));
@@ -2603,7 +2602,9 @@ function admin_temporary_images(ApplicationContext $context): void {
     $offset = ($page - 1) * $per_page;
     $temporary_images = array_slice($temporary_images, $offset, $per_page);
     foreach ($temporary_images as &$temporary_image) {
-      $temporary_image['url'] = temporary_image_url((string)$temporary_image['filename']);
+      $filename = (string)$temporary_image['filename'];
+      $temporary_image += ImageService::temporaryImageStorage($temp_dir, $filename);
+      $temporary_image['url'] = temporary_image_url($filename);
       $temporary_image['modified'] = date(Config::string('board.date_format'), (int)$temporary_image['modified_at']);
       $temporary_image['size'] = ImageService::formatBytes((int)$temporary_image['related_bytes']);
     }
