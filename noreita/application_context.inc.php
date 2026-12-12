@@ -16,6 +16,7 @@ final class ApplicationContext {
     public readonly string $usercode,
     public readonly string $requestMethod,
     public readonly string $themeDirectory,
+    public readonly ?BoardTranslation $translation,
   ) {
     $this->data =& $data;
   }

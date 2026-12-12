@@ -7,6 +7,7 @@
   const loader = document.currentScript
     || Array.from(document.scripts).find((script) => script.src.includes('trip-preview.js'));
   if (!loader || !loader.dataset.endpoint) return;
+  const labels = JSON.parse(loader.dataset.labels || '{}');
 
   // テンプレートが data-endpoint に "index.php?mode=trip_preview" を設定する。
   // POST を使うので、トリップのキーは URL、履歴、Referer に含まれない。
@@ -52,7 +53,7 @@
         if (response.status === 429) {
           retryAt = Date.now() + Math.max(1, Number(response.headers.get('Retry-After')) || 60) * 1000;
           clear();
-          preview.textContent = 'トリッププレビューが混み合っています。少し待ってから入力してください。';
+          preview.textContent = (labels.trip_preview_busy ?? 'トリッププレビューが混み合っています。少し待ってから入力してください。');
           preview.hidden = false;
           return;
         }
@@ -60,7 +61,7 @@
           clear();
           return;
         }
-        preview.textContent = `トリップ: ${payload.preview}`;
+        preview.textContent = (labels.trip_preview_result ?? 'トリップ: {preview}').replace('{preview}', () => payload.preview);
         preview.hidden = false;
       } catch (error) {
         if (error.name !== 'AbortError' && request === activeRequest) clear();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 
 <head>
   <meta charset="utf-8">
@@ -17,13 +17,13 @@
   <header>
     <h1><a href="{{$self}}">{{$board_title}}</a></h1>
     <div>
-      <a href="{{$home}}" target="_top">[ホーム]</a>
+      <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
       @include('components.monoreita_adminSession')
     </div>
     <hr>
     <section>
       <p class="menu">
-        <a href="{{$self}}">[通常モード]</a>
+        <a href="{{$self}}">[{{ $ui['normal_mode'] }}]</a>
       </p>
     </section>
     <section>

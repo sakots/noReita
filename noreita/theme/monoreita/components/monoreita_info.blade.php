@@ -1,5 +1,5 @@
 <ul>
-  <li>iPadやスマートフォンでも描けるお絵かき掲示板です。</li>
+  <li>{{ $ui['board_info'] }}</li>
   @foreach ($addinfo as $info)
     @if (!empty($info[$loop->index]))
     <li>{!! $addinfo[$loop->index] !!}</li>

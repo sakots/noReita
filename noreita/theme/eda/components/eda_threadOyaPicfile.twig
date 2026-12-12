@@ -1,7 +1,7 @@
 <h5>
   {{ bbsline['tool'] }} ({{ bbsline['img_w'] }}x{{ bbsline['img_h'] }})
   {% if bbsline['psec'] != null %}
-    {% if display_painttime %} 描画時間：{{ bbsline['utime'] }} {% endif %}
+    {% if display_painttime %} {{ ui.draw_time }}{{ bbsline['utime'] }} {% endif %}
   {% endif %}
   {% if bbsline['nsfw'] == 1 %}
     ★NSFW
@@ -9,23 +9,23 @@
 </h5>
 <h5>
   <a target="_blank" href="{{ path }}{{ bbsline['picfile'] }}">{{ bbsline['picfile'] }}</a>
-  <a class="copy-image" href="{{ path }}{{ bbsline['picfile'] }}" data-image-url="{{ path }}{{ bbsline['picfile'] }}"><span class="carbon--copy-to-clipboard" aria-hidden="true"></span> <span class="copy-image-label">画像をコピー</span></a>
+  <a class="copy-image" href="{{ path }}{{ bbsline['picfile'] }}" data-image-clipboard-copying="{{ ui.image_clipboard_copying }}" data-image-clipboard-copied="{{ ui.image_clipboard_copied }}" data-image-clipboard-failed="{{ ui.image_clipboard_failed }}" data-image-url="{{ path }}{{ bbsline['picfile'] }}"><span class="carbon--copy-to-clipboard" aria-hidden="true"></span> <span class="copy-image-label">{{ ui.copy_image }}</span></a>
   {% if bbsline['pchfile'] and (not bbsline['ctype'] is defined or bbsline['ctype'] != 'img') and bbsline['tool'] in ['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js'] %}
-    <a href="{{ self }}?mode=anime&amp;pch={{ bbsline['pchfile'] }}" target="_blank"><span class="mdi--animation-play"></span> 動画</a>
+    <a href="{{ self }}?mode=anime&amp;pch={{ bbsline['pchfile'] }}" target="_blank"><span class="mdi--animation-play"></span> {{ ui.animation }}</a>
   {% endif %}
   {% if use_continue %}
-    <a href="{{ self }}?mode=continue&amp;no={{ bbsline['picfile'] }}"><span class="fa7-solid--paint-brush"></span> 続きを描く</a>
+    <a href="{{ self }}?mode=continue&amp;no={{ bbsline['picfile'] }}"><span class="fa7-solid--paint-brush"></span> {{ ui.continue_drawing }}</a>
   {% endif %}
 </h5>
 <div class="item_image">
   <a class="luminous" href="{{ path }}{{ bbsline['picfile'] }}">
     <span {% if bbsline['nsfw'] == 1 %} class="nsfw{% if bbsline['picfile'] ends with '.avif' %} nsfw-browser-blur{% endif %}" {% endif %}>
       {% if bbsline['nsfw'] == 1 and bbsline['picfile'] ends with '.avif' %}
-        <img src="{{ path }}{{ bbsline['picfile'] }}" alt="{{ bbsline['image_alt']|default('投稿画像（' ~ bbsline['a_name'] ~ '）: ' ~ bbsline['sub']) }}" loading="lazy" class="image">
+        <img src="{{ path }}{{ bbsline['picfile'] }}" alt="{{ bbsline['image_alt']|default(((ui.posted_image_alt)|replace({'{name}': bbsline['a_name'], '{subject}': bbsline['sub']}))) }}" loading="lazy" class="image">
       {% elseif bbsline['thumb'] %}
-        <img src="{{ path }}{{ bbsline['thumb'] }}" alt="{{ bbsline['image_alt']|default('投稿画像（' ~ bbsline['a_name'] ~ '）: ' ~ bbsline['sub']) }}" loading="lazy" class="image">
+        <img src="{{ path }}{{ bbsline['thumb'] }}" alt="{{ bbsline['image_alt']|default(((ui.posted_image_alt)|replace({'{name}': bbsline['a_name'], '{subject}': bbsline['sub']}))) }}" loading="lazy" class="image">
       {% else %}
-        <img src="{{ path }}{{ bbsline['picfile'] }}" alt="{{ bbsline['image_alt']|default('投稿画像（' ~ bbsline['a_name'] ~ '）: ' ~ bbsline['sub']) }}" loading="lazy" class="image">
+        <img src="{{ path }}{{ bbsline['picfile'] }}" alt="{{ bbsline['image_alt']|default(((ui.posted_image_alt)|replace({'{name}': bbsline['a_name'], '{subject}': bbsline['sub']}))) }}" loading="lazy" class="image">
       {% endif %}
     </span>
   </a>

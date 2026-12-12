@@ -1,6 +1,8 @@
 <?php
 // post.inc.php for noReita (C) sakots 2026 MIT License
 
+require_once __DIR__ . '/board_locale.inc.php';
+
 const POST_INC_VER = 20261010;
 
 final class PostValidationException extends DomainException {}
@@ -467,10 +469,10 @@ final class PostValidator {
    * @param array<string,mixed> $input
    * @param array<string,mixed> $rules
    */
-  public static function validate(array $input, array $rules): void {
-    $en = (bool)($rules['en'] ?? false);
+  public static function validate(array $input, array $rules, ?BoardTranslation $translation = null): void {
+    $language = $translation ?? (bool)($rules['en'] ?? false);
     if (($rules['request_method'] ?? '') !== 'POST') {
-      throw new PostValidationException(self::message($en, 'Invalid request method.', '不正なリクエスト方法です。'));
+      throw self::rejection($language, 'error.post_invalid_method');
     }
 
     $com = (string)($input['com'] ?? '');
@@ -483,15 +485,11 @@ final class PostValidator {
     // UTF-8正規表現のエラーを「一致なし」と扱ってスパム判定を回避させない。
     foreach ([$com, $name, $mail, $url, $sub, $image_alt] as $text) {
       if (preg_match('//u', $text) !== 1) {
-        throw new PostValidationException(self::message(
-          $en, 'Input contains invalid character encoding.', '入力に不正な文字コードが含まれています。'
-        ));
+        throw self::rejection($language, 'error.post_invalid_encoding');
       }
     }
     if (mb_strlen($image_alt, 'UTF-8') > self::MAX_IMAGE_ALT_LENGTH) {
-      throw new PostValidationException(self::message(
-        $en, 'Image description is too long.', '画像の説明が長すぎます。'
-      ));
+      throw self::rejection($language, 'error.post_image_alt_long');
     }
     $values = [
       preg_replace('/\s/u', '', $com) ?? '', preg_replace('/\s/u', '', $sub) ?? '',
@@ -499,57 +497,54 @@ final class PostValidator {
     ];
 
     if (!empty($rules['japanese_filter']) && $com !== '' && preg_match('/[ぁ-んァ-ヶー一-龠]+/u', $values[0]) !== 1) {
-      throw new PostValidationException(self::message($en, 'Your comment must contain Japanese characters.', 'コメントには日本語を含めてください。'));
+      throw self::rejection($language, 'error.post_japanese_required');
     }
     if (!empty($rules['deny_comment_urls']) && empty($rules['is_admin'])
       && preg_match('/:\/\/|\.co|\.ly|\.gl|\.net|\.org|\.cc|\.ru|\.su|\.ua|\.gd/i', $com) === 1) {
-      throw new PostValidationException(self::message($en, 'URLs are not allowed in comments.', 'コメントにはURLを含めることはできません。'));
+      throw self::rejection($language, 'error.post_urls_denied');
     }
     if (is_ngword($rules['bad_strings'] ?? [], $values)) {
-      throw new PostValidationException(self::message($en, 'Invalid characters found in comment.', 'コメントに無効な文字が含まれています。'));
+      throw self::rejection($language, 'error.post_invalid_comment');
     }
     if (is_ngword($rules['bad_names'] ?? [], $values[2])) {
-      throw new PostValidationException(self::message($en, 'Invalid name provided.', '無効な名前が使用されています。'));
+      throw self::rejection($language, 'error.post_invalid_name');
     }
     if (is_ngword($rules['bad_strings_a'] ?? [], $values) && is_ngword($rules['bad_strings_b'] ?? [], $values)) {
-      throw new PostValidationException(self::message($en, 'Invalid combination of characters found in comment.', 'コメントに無効な文字の組み合わせが含まれています。'));
+      throw self::rejection($language, 'error.post_invalid_combination');
     }
     $score_threshold = (int)($rules['comment_score_threshold'] ?? 0);
     if ($score_threshold > 0
       && self::commentRejectionScore($com, $rules['comment_score_rules'] ?? [], $score_threshold) >= $score_threshold) {
-      throw new PostValidationException(self::message($en, 'Your comment was rejected as spam.', 'コメントはスパムとして拒否されました。'));
+      throw self::rejection($language, 'error.post_spam');
     }
 
     if (!empty($rules['require_name']) && $name === '') {
-      throw new PostValidationException(self::message($en, 'Name is required.', '名前は必須です。'));
+      throw self::rejection($language, 'error.post_name_required');
     }
     if (($resto !== '' || !empty($rules['require_comment'])) && $com === '') {
-      throw new PostValidationException(self::message($en, 'Comment is required.', '本文は必須です。'));
+      throw self::rejection($language, 'error.post_comment_required');
     }
     if (!empty($rules['require_subject']) && $sub === '') {
-      throw new PostValidationException(self::message($en, 'Subject is required.', 'タイトルは必須です。'));
+      throw self::rejection($language, 'error.post_subject_required');
     }
 
     $lengths = [
-      ['com', 'max_comment', 'Comment is too long.', '本文が長すぎます。'],
-      ['name', 'max_name', 'Name is too long.', '名前が長すぎます。'],
-      ['mail', 'max_email', 'Email is too long.', 'メールアドレスが長すぎます。'],
-      ['sub', 'max_subject', 'Subject is too long.', 'タイトルが長すぎます。'],
-      ['url', 'max_url', 'URL is too long.', 'URLが長すぎます。'],
+      ['com', 'max_comment', 'error.post_comment_long'],
+      ['name', 'max_name', 'error.post_name_long'],
+      ['mail', 'max_email', 'error.post_email_long'],
+      ['sub', 'max_subject', 'error.post_subject_long'],
+      ['url', 'max_url', 'error.post_url_long'],
     ];
-    foreach ($lengths as [$field, $rule, $english, $japanese]) {
+    foreach ($lengths as [$field, $rule, $key]) {
       if (strlen((string)($input[$field] ?? '')) > (int)($rules[$rule] ?? PHP_INT_MAX)) {
-        throw new PostValidationException(self::message($en, $english, $japanese));
+        throw self::rejection($language, $key);
       }
     }
 
     $host = (string)($rules['host'] ?? '');
     foreach (($rules['blocked_hosts'] ?? []) as $pattern) {
       if ($pattern !== '' && @preg_match('/' . $pattern . '$/i', $host) === 1) {
-        throw new PostValidationException(
-          self::message($en, 'Your host is blocked.', 'あなたのホストは拒絶されています。'),
-          403
-        );
+        throw self::rejection($language, 'error.post_host_blocked', 403);
       }
     }
   }
@@ -567,7 +562,8 @@ final class PostValidator {
     return $score;
   }
 
-  private static function message(bool $en, string $english, string $japanese): string {
-    return $en ? $english : $japanese;
+  private static function rejection(bool|BoardTranslation $language, string $key, int $status = 0): PostValidationException {
+    $translation = is_bool($language) ? new BoardTranslation($language ? 'en' : 'ja') : $language;
+    return new PostValidationException($translation->message($key), $status);
   }
 }

@@ -9,7 +9,7 @@ document.addEventListener('click', async (event) => {
   if (!label) return;
   const originalLabel = label.textContent;
   link.setAttribute('aria-busy', 'true');
-  label.textContent = 'コピー中…';
+  label.textContent = (link.dataset.imageClipboardCopying ?? 'コピー中…');
   try {
     const response = await fetch(link.dataset.imageUrl, {credentials: 'same-origin'});
     if (!response.ok) throw new Error('Image request failed.');
@@ -24,9 +24,9 @@ document.addEventListener('click', async (event) => {
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG conversion failed.')), 'image/png');
     });
     await navigator.clipboard.write([new ClipboardItem({'image/png': png})]);
-    label.textContent = 'コピーしました';
+    label.textContent = (link.dataset.imageClipboardCopied ?? 'コピーしました');
   } catch (error) {
-    label.textContent = 'コピーできませんでした';
+    label.textContent = (link.dataset.imageClipboardFailed ?? 'コピーできませんでした');
   } finally {
     link.removeAttribute('aria-busy');
     window.setTimeout(() => { label.textContent = originalLabel; }, 1800);

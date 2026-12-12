@@ -1,0 +1,74 @@
+<?php
+
+final class BoardLocale {
+  public const DEFAULT = 'en';
+  public const COOKIE = 'noreita_locale';
+  public const LABELS = [
+    'ja' => '日本語',
+    'en' => 'English',
+    'zh-Hans' => '简体中文',
+    'zh-Hant' => '繁體中文',
+  ];
+
+  public static function resolve(string $default = self::DEFAULT): string {
+    $choice = $_COOKIE[self::COOKIE] ?? null;
+    if (self::supports($choice)) return $choice;
+
+    $header = $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '';
+    if (!is_string($header) || strlen($header) > 4096) return $default;
+    $locale = $default;
+    $best_weight = 0.0;
+    foreach (explode(',', strtolower($header)) as $range) {
+      if (!preg_match('/\A([a-z]{1,8}(?:-[a-z0-9]{1,8})*)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\z/D', trim($range), $parts)) continue;
+      $weight = isset($parts[2]) ? (float)$parts[2] : 1.0;
+      if ($weight <= $best_weight) continue;
+      $segments = explode('-', $parts[1]);
+      $candidate = match ($segments[0]) {
+        'ja', 'en' => $segments[0],
+        'zh' => match ($segments[1] ?? '') {
+          'hant', 'tw', 'hk', 'mo' => 'zh-Hant',
+          default => 'zh-Hans',
+        },
+        default => null,
+      };
+      if ($candidate !== null) {
+        $locale = $candidate;
+        $best_weight = $weight;
+        if ($weight === 1.0) break;
+      }
+    }
+    return $locale;
+  }
+
+  public static function supports(mixed $choice): bool {
+    return is_string($choice) && isset(self::LABELS[$choice]);
+  }
+}
+
+final class BoardTranslation {
+  /** @var array<string,string>|null */
+  private ?array $ui = null;
+  /** @var array<string,string>|null */
+  private ?array $errors = null;
+
+  public function __construct(public readonly string $locale) {
+    if (!BoardLocale::supports($locale)) throw new InvalidArgumentException('Unsupported board locale.');
+  }
+
+  /** @return array<string,string> */
+  public function ui(): array {
+    return $this->ui ??= require __DIR__ . '/lang/ui/' . $this->locale . '.php';
+  }
+
+  /** @param array<string,string|int> $values */
+  public function message(string $key, array $values = []): string {
+    $catalog = str_starts_with($key, 'error.')
+      ? ($this->errors ??= require __DIR__ . '/lang/errors/' . $this->locale . '.php')
+      : $this->ui();
+    $message = $catalog[$key];
+    if ($values === []) return $message;
+    $replacements = [];
+    foreach ($values as $name => $value) $replacements['{' . $name . '}'] = (string)$value;
+    return strtr($message, $replacements);
+  }
+}

@@ -11,7 +11,7 @@
     {{ res['created'] }} {{ updatemark }} {{ res['modified'] }}
   {% endif %}
   {% if res['mail'] %}
-    <span class="mail"><a href="mailto:{{ res['mail'] }}">[mail]</a></span>
+    <span class="mail"><a href="mailto:{{ res['mail'] }}">[{{ ui.email_link }}]</a></span>
   {% endif %}
   {% if res['a_url'] %}
     <span class="url"><a href="{{ res['a_url'] }}" target="_blank" rel="nofollow noopener noreferrer">[URL]</a></span>
@@ -20,7 +20,7 @@
     <span class="id">ID：{{ res['id'] }}</span>
   {% endif %}
     <span class="sodane">
-    <a href="{{ self }}?mode=sodane&amp;resto={{ res['tid'] }}" data-sodane-token="{{ sodane_token }}">{{ sodane }}
+    <a href="{{ self }}?mode=sodane&amp;resto={{ res['tid'] }}" data-sodane-error="{{ ui.sodane_error }}" data-sodane-network="{{ ui.sodane_network }}" data-sodane-token="{{ sodane_token }}">{{ ui.sodane_label ?? sodane }}
       {% if res['sodane'] != 0 %}
         x{{ res['sodane'] }}
       {% else %}

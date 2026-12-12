@@ -1,10 +1,10 @@
 @php
-  $res_image_alt = ($res['image_alt'] ?? '') !== '' ? $res['image_alt'] : '投稿画像（'.($res['a_name'] ?? '').'）: '.($res['sub'] ?? '');
+  $res_image_alt = ($res['image_alt'] ?? '') !== '' ? $res['image_alt'] : strtr($ui['posted_image_alt'], ['{name}' => $res['a_name'] ?? '', '{subject}' => $res['sub'] ?? '']);
 @endphp
 <h5>
   {{$res['tool']}} ({{$res['img_w']}}x{{$res['img_h']}})
   @if ($display_painttime && $res['psec'] != null)
-    描画時間：{{$res['utime']}}
+    {{ $ui['draw_time'] }}{{$res['utime']}}
   @endif
   @if ($res['nsfw'] == 1)
     ★NSFW
@@ -12,15 +12,15 @@
 </h5>
 <h5>
   <a target="_blank" href="{{$path}}{{$res['picfile']}}">{{$res['picfile']}}</a>
-  <a class="copy-image" href="{{$path}}{{$res['picfile']}}" data-image-url="{{$path}}{{$res['picfile']}}"><span class="carbon--copy-to-clipboard" aria-hidden="true"></span> <span class="copy-image-label">画像をコピー</span></a>
+  <a class="copy-image" href="{{$path}}{{$res['picfile']}}" data-image-clipboard-copying="{{ $ui['image_clipboard_copying'] }}" data-image-clipboard-copied="{{ $ui['image_clipboard_copied'] }}" data-image-clipboard-failed="{{ $ui['image_clipboard_failed'] }}" data-image-url="{{$path}}{{$res['picfile']}}"><span class="carbon--copy-to-clipboard" aria-hidden="true"></span> <span class="copy-image-label">{{ $ui['copy_image'] }}</span></a>
   @if ($res['pchfile'] && (!isset($res['ctype']) || $res['ctype'] !== 'img') && in_array($res['tool'], ['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js'], true))
-    <a href="{{$self}}?mode=anime&amp;pch={{$res['pchfile']}}" target="_blank"><span class="mdi--animation-play"></span>動画</a>
+    <a href="{{$self}}?mode=anime&amp;pch={{$res['pchfile']}}" target="_blank"><span class="mdi--animation-play"></span>{{ $ui['animation'] }}</a>
   @endif
   @if ($use_continue)
-    <a href="{{$self}}?mode=continue&amp;no={{$res['picfile']}}"><span class="fa7-solid--paint-brush"></span>続きを描く</a>
+    <a href="{{$self}}?mode=continue&amp;no={{$res['picfile']}}"><span class="fa7-solid--paint-brush"></span>{{ $ui['continue_drawing'] }}</a>
   @endif
   @if ($use_misskey_note)
-    <a href="{{$self}}?mode=before_misskey_note&amp;no={{$res['tid']}}"><span class="simple-icons--misskey"></span> Misskeyにノート</a>
+    <a href="{{$self}}?mode=before_misskey_note&amp;no={{$res['tid']}}"><span class="simple-icons--misskey"></span> {{ $ui['share_misskey'] }}</a>
   @endif
 </h5>
 @if ($res['nsfw'] == 1)

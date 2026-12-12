@@ -158,7 +158,7 @@ return [
     'temporary_images_per_page' => 1,
     'login' => ['max_failures' => 3],
   ],
-  'site' => ['base_url' => 'http://localhost/'],
+  'site' => ['base_url' => 'http://localhost/', 'default_locale' => 'ja'],
   'paths' => ['theme' => 'starter'],
   'features' => [
     'image_upload' => true,
@@ -633,6 +633,12 @@ PHP;
     $base_url, $cookie_jar, null, '198.51.100.99'
   );
   [$configuration_public_status, $configuration_public_body] = http_request($base_url, $cookie_jar);
+  integration_test('configuration error uses the requested locale without exposing settings', static function () use ($base_url, $cookie_jar): bool {
+    [$status, $body] = http_request($base_url, $cookie_jar, accept_language: 'zh-TW');
+    return $status === 500 && str_contains($body, '<html lang="zh-Hant"')
+      && str_contains($body, '伺服器內部錯誤')
+      && !str_contains($body, 'limits.upload_resize_width');
+  });
   $mapped_diagnostic_config = <<<'PHP'
 <?php
 return [
@@ -985,7 +991,8 @@ PHP;
       'sub' => 'Unconverted animation', 'com' => '未変換動画の結合テストです。', 'pwd' => 'animation-pass',
       'invz' => '0', 'sodane' => '0', 'nsfw' => '0', 'token' => $token,
       'animation_upload' => new CURLFile($valid_pch, 'application/octet-stream', 'valid.pch'),
-    ]
+    ],
+    accept_language: 'en'
   );
   integration_test('normal posting rejects an animation when browser conversion did not run', static function () use (
     $unconverted_animation_status, $unconverted_animation_body
@@ -1002,7 +1009,8 @@ PHP;
       'invz' => '0', 'sodane' => '0', 'nsfw' => '0', 'token' => $token,
       'image_upload' => new CURLFile($animation_png, 'image/png', 'image.png'),
       'animation_upload' => new CURLFile($valid_pch, 'application/octet-stream', 'animation.pch'),
-    ]
+    ],
+    accept_language: 'en'
   );
   integration_test('normal posting explains that image and animation uploads are exclusive', static function () use (
     $mixed_upload_status, $mixed_upload_body
@@ -1747,6 +1755,42 @@ PHP;
     foreach (['eda', 'monoreita'] as $reply_url_theme) {
       file_put_contents($webroot . '/config.local.php', str_replace("'paths' => ['theme' => 'starter'],",
         "'paths' => ['theme' => '" . $reply_url_theme . "'],", $reply_url_original_config));
+      integration_test('public board locale, preference and posting rejection: ' . $reply_url_theme,
+        static function () use ($root, $base_url, $shared_thread_id, $reply_url_marker, $reply_url_theme): bool {
+          $jar = $root . '/locale-' . $reply_url_theme . '-cookies.txt';
+          $thread_url = $base_url . '?resno=' . $shared_thread_id;
+          [$status, $body, , $headers] = http_request(
+            $base_url, $jar, accept_language: 'ja;q=0.2, zh-CN;q=0.9, zh-TW;q=0.1'
+          );
+          if ($status !== 200 || !str_contains($body, '<html lang="zh-Hans"')
+            || !str_contains($body, '>应用</button>')
+            || !str_contains($headers['cache-control'] ?? '', 'private')) return false;
+          [$status, $body] = http_request($thread_url, $jar, accept_language: 'zh-TW');
+          if ($status !== 200 || !str_contains($body, '<html lang="zh-Hant"')
+            || !str_contains($body, $reply_url_marker)) return false;
+          [$status, $body] = http_request($base_url . '?mode=piccom', $jar, accept_language: 'en-US');
+          if ($status !== 200 || !str_contains($body, '<html lang="en"')
+            || !str_contains($body, '>Post form</h2>')) return false;
+          $sid = cookie_value($jar, 'noreita_session');
+          if ($sid === null) return false;
+          $selection = ['mode' => 'select_locale', 'return_thread' => $shared_thread_id, 'token' => hash('sha256', $sid)];
+          [$status] = http_request($base_url, $jar, $selection + ['locale' => 'zh-Hant'], origin: 'http://foreign.invalid');
+          if ($status !== 403 || cookie_value($jar, 'noreita_locale') !== null) return false;
+          [$status] = http_request($base_url, $jar, $selection + ['locale' => '../config.php']);
+          if ($status !== 303 || cookie_value($jar, 'noreita_locale') !== null) return false;
+          [$status, $body] = http_request($base_url, $jar, accept_language: 'fr, en;q=0');
+          if ($status !== 200 || !str_contains($body, '<html lang="ja"')) return false;
+          [$status, , $redirect] = http_request($base_url, $jar, $selection + ['locale' => 'en']);
+          if ($status !== 303 || !str_ends_with($redirect, '/index.php?resno=' . $shared_thread_id)) return false;
+          [$status, $body] = http_request($thread_url, $jar, accept_language: 'ja');
+          if ($status !== 200 || !str_contains($body, '<html lang="en"')
+            || !str_contains($body, $reply_url_marker)) return false;
+          http_request($base_url, $jar, $selection + ['locale' => 'zh-Hans']);
+          [$status, $body] = http_request($base_url, $jar, ['mode' => 'reply', 'resto' => $shared_thread_id]);
+          return $status === 403 && str_contains($body, '<html lang="zh-Hans"')
+            && str_contains($body, 'CSRF 令牌不匹配。')
+            && !str_contains($body, 'CSRF token mismatch.');
+        });
       integration_test('thread reply profile URLs allow only valid HTTP and HTTPS links: ' . $reply_url_theme,
         static function () use ($db, $base_url, $cookie_jar, $shared_thread_id, $reply_url_id, $reply_url_marker): bool {
           foreach ([
@@ -2074,7 +2118,7 @@ PHP;
     'mode' => 'regist', 'send' => '1', 'name' => 'NG test', 'mail' => '', 'url' => '',
     'sub' => 'NG subject', 'com' => '著作権の侵害を含む本文です', 'pwd' => 'ng-pass',
     'invz' => '0', 'sodane' => '0', 'nsfw' => '0', 'token' => $token,
-  ]);
+  ], accept_language: 'en');
   $count_after_ng = (int)$db->query('SELECT COUNT(*) FROM board_log')->fetchColumn();
   integration_test('NG word is rejected through HTTP', static function () use ($ng_status, $ng_body, $count_before_rejections, $count_after_ng): bool {
     return $ng_status === 400 && $count_after_ng === $count_before_rejections
@@ -2085,7 +2129,7 @@ PHP;
     'mode' => 'regist', 'send' => '1', 'name' => 'Blocked host', 'mail' => '', 'url' => '',
     'sub' => 'Blocked subject', 'com' => '拒否ホストからの本文です', 'pwd' => 'blocked-pass',
     'invz' => '0', 'sodane' => '0', 'nsfw' => '0', 'token' => $token,
-  ], '198.51.100.0');
+  ], '198.51.100.0', accept_language: 'en');
   $count_after_blocked = (int)$db->query('SELECT COUNT(*) FROM board_log')->fetchColumn();
   integration_test('blocked host is rejected through HTTP', static function () use ($blocked_status, $blocked_body, $count_before_rejections, $count_after_blocked): bool {
     return $blocked_status === 403 && $count_after_blocked === $count_before_rejections
@@ -2096,7 +2140,7 @@ PHP;
     'mode' => 'regist', 'send' => '1', 'name' => 'Duplicate test', 'mail' => '', 'url' => '',
     'sub' => "Administrator's edit", 'com' => "管理者編集 user's {$marker}", 'pwd' => 'duplicate-pass',
     'invz' => '0', 'sodane' => '0', 'nsfw' => '0', 'token' => $token,
-  ]);
+  ], accept_language: 'en');
   $count_after_duplicate = (int)$db->query('SELECT COUNT(*) FROM board_log')->fetchColumn();
   integration_test('duplicate post is rejected through HTTP', static function () use ($duplicate_status, $duplicate_body, $count_before_rejections, $count_after_duplicate): bool {
     return $duplicate_status === 409 && $count_after_duplicate === $count_before_rejections
@@ -3646,7 +3690,7 @@ PHP;
       'mode' => 'regist', 'send' => '1', 'name' => 'upload-test', 'sub' => 'Invalid image',
       'com' => '画像の寸法検証 ' . $case, 'pwd' => 'upload-delete-pass', 'token' => $token,
       'image_upload' => new CURLFile($header_file, 'image/png', 'header-only.png'),
-    ]);
+    ], accept_language: 'en');
     integration_test('upload validates dimensions before decoding: ' . $case, static function () use (
       $dimension_status, $dimension_body, $expected_error, $before_rows, $before_files, $db, $webroot
     ): bool {

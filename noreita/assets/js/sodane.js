@@ -34,13 +34,13 @@ document.addEventListener('DOMContentLoaded', function() {
           const originalText = this.textContent.trim();
           const baseText = originalText.replace(/\s*x\d+$|\s*\++$/, '').trim();
           const sodaneCount = parseInt(data.sodane) || 0;
-          this.innerHTML = sodaneCount > 0 ? baseText + ' x' + sodaneCount : baseText + ' +';
+          this.textContent = sodaneCount > 0 ? baseText + ' x' + sodaneCount : baseText + ' +';
         } else {
-          showMessage(data.error || 'エラーが発生しました', 'error');
+          showMessage(data.error || (this.dataset.sodaneError ?? 'エラーが発生しました'), 'error');
         }
       })
       .catch(error => {
-        showMessage('通信エラーが発生しました', 'error');
+        showMessage((this.dataset.sodaneNetwork ?? '通信エラーが発生しました'), 'error');
       })
       .finally(() => {
         this.style.pointerEvents = 'auto';

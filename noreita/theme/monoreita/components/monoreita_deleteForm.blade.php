@@ -1,13 +1,13 @@
 <form class="delf" action="{{$self}}" method="post">
   <p>
-    No <input class="form" type="number" min="1" name="delno" value="" autocomplete="off" required>
-    Pass <input class="form" type="password" name="pwd" value="" autocomplete="off">
+    {{ $ui['post_number'] }} <input class="form" type="number" min="1" name="delno" value="" autocomplete="off" required>
+    {{ $ui['delete_password'] }} <input class="form" type="password" name="pwd" value="" autocomplete="off">
     <select class="form" name="mode">
-      <option value="edit">編集</option>
-      <option value="del">削除</option>
+      <option value="edit">{{ $ui['edit'] }}</option>
+      <option value="del">{{ $ui['delete'] }}</option>
     </select>
     <input class="button" type="submit" value=" OK ">
-    <label for="mystyle">Color</label>
+    <label for="mystyle">{{ $ui['theme_color'] }}</label>
     <span class="stylechanger">
       <select class="form" name="select" id="mystyle" onchange="SetCss(this);">
         <option value="reita/mono.min.css">REITA</option>

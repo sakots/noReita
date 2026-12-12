@@ -1,9 +1,22 @@
 <?php
 // image.inc.php for noReita (C) sakots 2026 MIT License
 
+require_once __DIR__ . '/board_locale.inc.php';
+
 const IMAGE_INC_VER = 20261008;
 
 final class ImageUploadException extends RuntimeException {
+  private function __construct(private readonly string $public_key, int $status) {
+    parent::__construct((new BoardTranslation('en'))->message($public_key), $status);
+  }
+
+  public static function rejection(string $key, int $status): self {
+    return new self($key, $status);
+  }
+
+  public function localizedMessage(BoardTranslation $translation): string {
+    return $translation->message($this->public_key);
+  }
 }
 
 /**
@@ -85,7 +98,7 @@ final class ImageService {
   ): array {
     $image = self::decodeImage($source, $mime_type);
     if ($image === false) {
-      throw new ImageUploadException('Unsupported image format.', 400);
+      throw ImageUploadException::rejection('error.image_unsupported', 400);
     }
 
     try {
@@ -101,14 +114,14 @@ final class ImageService {
         };
         if ($angle !== 0) {
           $rotated = imagerotate($image, $angle, 0);
-          if ($rotated === false) throw new ImageUploadException('The uploaded image could not be processed.', 422);
+          if ($rotated === false) throw ImageUploadException::rejection('error.image_processing_failed', 422);
           $image = $rotated;
         }
       }
       $source_width = imagesx($image);
       $source_height = imagesy($image);
       if ($source_width < 1 || $source_height < 1) {
-        throw new ImageUploadException('The uploaded image could not be processed.', 422);
+        throw ImageUploadException::rejection('error.image_processing_failed', 422);
       }
       $scale = 1.0;
       if ($max_width > 0 && $source_width > $max_width) $scale = min($scale, $max_width / $source_width);
@@ -117,14 +130,14 @@ final class ImageService {
       $height = max(1, (int)floor($source_height * $scale));
       if ($width !== $source_width || $height !== $source_height) {
         $resized = imagecreatetruecolor($width, $height);
-        if ($resized === false) throw new ImageUploadException('The uploaded image could not be processed.', 422);
+        if ($resized === false) throw ImageUploadException::rejection('error.image_processing_failed', 422);
         imagealphablending($resized, false);
         imagesavealpha($resized, true);
         $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
         imagefilledrectangle($resized, 0, 0, $width, $height, $transparent);
         if (!imagecopyresampled($resized, $image, 0, 0, 0, 0, $width, $height, $source_width, $source_height)) {
           unset($resized);
-          throw new ImageUploadException('The uploaded image could not be processed.', 422);
+          throw ImageUploadException::rejection('error.image_processing_failed', 422);
         }
         unset($image);
         $image = $resized;
@@ -132,7 +145,7 @@ final class ImageService {
       $output_mime = $output_mime !== '' ? $output_mime : $mime_type;
       if ($output_mime === 'image/webp' && !imageistruecolor($image)) {
         if (!imagepalettetotruecolor($image)) {
-          throw new ImageUploadException('The uploaded image could not be processed.', 422);
+          throw ImageUploadException::rejection('error.image_processing_failed', 422);
         }
       }
       if ($output_mime === 'image/png' || $output_mime === 'image/webp' || $output_mime === 'image/avif') {
@@ -148,7 +161,7 @@ final class ImageService {
         default => false,
       };
       if (!$saved || !is_file($destination) || (filesize($destination) ?: 0) < 1) {
-        throw new ImageUploadException('The uploaded image could not be processed.', 422);
+        throw ImageUploadException::rejection('error.image_processing_failed', 422);
       }
       return ['width' => $width, 'height' => $height];
     } finally {
@@ -712,49 +725,49 @@ final class ImageService {
   ): array {
     $error = $upload['error'] ?? UPLOAD_ERR_NO_FILE;
     if (!is_int($error) && !ctype_digit((string)$error)) {
-      throw new ImageUploadException('Invalid uploaded file.', 400);
+      throw ImageUploadException::rejection('error.image_upload_invalid', 400);
     }
     $error = (int)$error;
     if ($error !== UPLOAD_ERR_OK) {
-      $messages = [
-        UPLOAD_ERR_INI_SIZE => 'The uploaded image exceeds the server limit.',
-        UPLOAD_ERR_FORM_SIZE => 'The uploaded image exceeds the form limit.',
-        UPLOAD_ERR_PARTIAL => 'The image upload was incomplete.',
-        UPLOAD_ERR_NO_FILE => 'No image was uploaded.',
-      ];
-      throw new ImageUploadException($messages[$error] ?? 'Failed to upload image.', 400);
+      throw ImageUploadException::rejection(match ($error) {
+        UPLOAD_ERR_INI_SIZE => 'error.image_server_limit',
+        UPLOAD_ERR_FORM_SIZE => 'error.image_form_limit',
+        UPLOAD_ERR_PARTIAL => 'error.image_incomplete',
+        UPLOAD_ERR_NO_FILE => 'error.image_missing',
+        default => 'error.image_upload_failed',
+      }, 400);
     }
 
     $temporary_file = $upload['tmp_name'] ?? null;
     $size = $upload['size'] ?? null;
     if (!is_string($temporary_file) || !is_uploaded_file($temporary_file)
       || (!is_int($size) && !ctype_digit((string)$size))) {
-      throw new ImageUploadException('Invalid uploaded file.', 400);
+      throw ImageUploadException::rejection('error.image_upload_invalid', 400);
     }
     $size = (int)$size;
     $max_bytes = $max_kilobytes * 1024;
     if ($max_kilobytes < 1 || $size < 1 || $size > $max_bytes) {
-      throw new ImageUploadException('The uploaded image exceeds the size limit.', 400);
+      throw ImageUploadException::rejection('error.image_size_limit', 400);
     }
 
     // ブラウザーが送るファイル名やContent-Typeは信頼せず、アップロード済みの実データを調べる。
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($temporary_file);
     $types = self::supportedUploadFormats();
     if (!is_string($mime) || !isset(self::UPLOAD_IMAGE_TYPES[$mime])) {
-      throw new ImageUploadException('Unsupported image format.', 415);
+      throw ImageUploadException::rejection('error.image_unsupported', 415);
     }
     if (!isset($types[$mime])) {
-      throw new ImageUploadException('The detected image format is not supported by this server.', 415);
+      throw ImageUploadException::rejection('error.image_server_unsupported', 415);
     }
     $image = @getimagesize($temporary_file);
     if ($image === false || ($image['mime'] ?? null) !== $mime) {
-      throw new ImageUploadException('Unsupported image format.', 400);
+      throw ImageUploadException::rejection('error.image_unsupported', 400);
     }
     $width = (int)$image[0];
     $height = (int)$image[1];
     if ($max_width < 1 || $max_height < 1 || $width < 1 || $height < 1
       || $width > $max_width || $height > $max_height) {
-      throw new ImageUploadException('The uploaded image dimensions exceed the limit.', 400);
+      throw ImageUploadException::rejection('error.image_dimensions_limit', 400);
     }
     $image_dir = rtrim($image_dir, '/\\') . DIRECTORY_SEPARATOR;
     if (!is_dir($image_dir) || !is_writable($image_dir)) {
@@ -800,37 +813,37 @@ final class ImageService {
    */
   public static function animationUploadInfo(string $file_path, string $client_name): array {
     if (!is_file($file_path) || !is_readable($file_path)) {
-      throw new ImageUploadException('Invalid animation upload.', 400);
+      throw ImageUploadException::rejection('error.animation_upload_invalid', 400);
     }
     $extension = strtolower(pathinfo(basename($client_name), PATHINFO_EXTENSION));
     if (!in_array($extension, self::UPLOADABLE_ANIMATION_EXTENSIONS, true)) {
-      throw new ImageUploadException('Unsupported animation format.', 415);
+      throw ImageUploadException::rejection('error.animation_format', 415);
     }
     $header = @file_get_contents($file_path, false, null, 0, 12);
     if (!is_string($header) || strlen($header) !== 12) {
-      throw new ImageUploadException('Invalid animation upload.', 422);
+      throw ImageUploadException::rejection('error.animation_upload_invalid', 422);
     }
 
     if ($extension === 'pch') {
       if (substr($header, 0, 3) !== 'NEO') {
-        throw new ImageUploadException('Only PaintBBS NEO PCH files can be uploaded.', 422);
+        throw ImageUploadException::rejection('error.animation_pch_only', 422);
       }
       $width = ord($header[4]) + ord($header[5]) * 256;
       $height = ord($header[6]) + ord($header[7]) * 256;
       if ($width < 1 || $height < 1) {
-        throw new ImageUploadException('Invalid animation dimensions.', 422);
+        throw ImageUploadException::rejection('error.animation_dimensions_invalid', 422);
       }
       return ['extension' => 'pch', 'tool' => 'neo', 'width' => $width, 'height' => $height];
     }
 
     if (substr($header, 0, 3) !== 'TGK' || !in_array(ord($header[3]), [0, 1], true)) {
-      throw new ImageUploadException('Invalid Tegaki replay.', 422);
+      throw ImageUploadException::rejection('error.animation_tegaki_invalid', 422);
     }
     // TegakiBinWriter uses DataView's default big-endian byte order.
     $unpacked_size = unpack('Nsize', substr($header, 4, 4));
     $data_size = is_array($unpacked_size) ? (int)($unpacked_size['size'] ?? 0) : 0;
     if ($data_size < 1 || $data_size > 134217728) {
-      throw new ImageUploadException('Invalid Tegaki replay size.', 422);
+      throw ImageUploadException::rejection('error.animation_tegaki_size', 422);
     }
     return ['extension' => 'tgkr', 'tool' => 'tegaki', 'width' => 0, 'height' => 0];
   }
@@ -864,21 +877,21 @@ final class ImageService {
 
     $image_info = @getimagesize($picture['path']);
     if (!is_array($image_info) || ($image_info['mime'] ?? '') !== 'image/png') {
-      throw new ImageUploadException('The generated animation image is invalid.', 422);
+      throw ImageUploadException::rejection('error.animation_image_invalid', 422);
     }
     $width = (int)$image_info[0];
     $height = (int)$image_info[1];
     if ($max_width < 1 || $max_height < 1 || $width < 1 || $height < 1
       || $width > $max_width || $height > $max_height) {
-      throw new ImageUploadException('The generated animation image dimensions exceed the limit.', 413);
+      throw ImageUploadException::rejection('error.animation_image_dimensions', 413);
     }
     if ($animation_info['extension'] === 'pch'
       && ($width !== $animation_info['width'] || $height !== $animation_info['height'])) {
-      throw new ImageUploadException('The generated image does not match the PCH file.', 422);
+      throw ImageUploadException::rejection('error.animation_image_mismatch', 422);
     }
     // Reject excessive dimensions before GD allocates a decoded image buffer.
     if (!self::isDecodableImage($picture['path'], 'image/png')) {
-      throw new ImageUploadException('The generated animation image is invalid.', 422);
+      throw ImageUploadException::rejection('error.animation_image_invalid', 422);
     }
 
     $temp_dir = rtrim($temp_dir, '/\\') . DIRECTORY_SEPARATOR;
@@ -954,12 +967,12 @@ final class ImageService {
     if ((!is_int($error) && !ctype_digit((string)$error)) || (int)$error !== UPLOAD_ERR_OK
       || !is_string($path) || !is_uploaded_file($path)
       || (!is_int($declared_size) && !ctype_digit((string)$declared_size))) {
-      throw new ImageUploadException("Invalid {$label} upload.", 400);
+      throw ImageUploadException::rejection($label === 'image' ? 'error.animation_upload_image_invalid' : 'error.animation_upload_invalid', 400);
     }
     $actual_size = @filesize($path);
     $size = max((int)$declared_size, $actual_size === false ? 0 : (int)$actual_size);
     if ($max_bytes < 1 || $size < 1 || $size > $max_bytes) {
-      throw new ImageUploadException("The {$label} upload exceeds the size limit.", 413);
+      throw ImageUploadException::rejection($label === 'image' ? 'error.animation_upload_image_size' : 'error.animation_upload_size', 413);
     }
     return ['path' => $path, 'size' => $size];
   }
@@ -1497,7 +1510,7 @@ final class ImageService {
   ): array {
     // Preview access for administrators does not authorize publication on behalf of the owner.
     if (self::authorizedTemporaryImage($temp_dir, $image_name, $user_code, false) === null) {
-      throw new ImageUploadException('This temporary image is unavailable or belongs to another user.', 403);
+      throw ImageUploadException::rejection('error.image_temporary_unavailable', 403);
     }
     $published = [];
     $temporary = [];

@@ -85,6 +85,9 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --working-dir=noreita --no-interaction --no-progress --prefer-dist
 
+      - name: Check translation catalogs
+        run: php tests/translation.php
+
       - name: Check eda theme
         run: php plugins/check-theme.php --root=noreita --theme=eda
 

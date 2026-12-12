@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ ui_locale ?? 'ja' }}">
 
 <head>
   <meta charset="utf-8">
@@ -28,20 +28,21 @@
   <header id="header">
     <h1><a href="{{ self }}">{{ board_title }}</a></h1>
     <div>
-      <a href="{{ home }}" target="_top">[ホーム]</a>
+      <a href="{{ home }}" target="_top">[{{ ui.home }}]</a>
       {% include 'components/eda_adminSession.twig' %}
     </div>
+    {% include 'components/eda_localePicker.twig' with {return_thread: oya[0].tid ?? null} %}
     <hr>
     <div>
       <section>
         <p class="top menu">
-          <a href="{{ self }}">[トップ]</a>
+          <a href="{{ self }}">[{{ ui.top }}]</a>
           <a href="#footer">[↓]</a>
         </p>
       </section>
       <section>
         <hr>
-        <p>RES MODE</p>
+        <p>{{ ui.thread_mode }}</p>
         <p class="sysmsg">{{ message }}</p>
       </section>
     </div>
@@ -90,7 +91,7 @@
           {% if bbsline['com'] is not empty %}
             <section>
               {% if bbsline['parent'] < 1 %}
-                <h3 class="oekaki">このスレにリプライ</h3>
+                <h3 class="oekaki">{{ ui.reply_here }}</h3>
                 {% if use_oekaki_reply %}
                   <hr>
                   <section class="epost">
@@ -99,21 +100,21 @@
                   <hr>
                 {% endif %}
                 <script>
-                  function add_to_com() {
-                    document.getElementById("p_input_com").value += {{ resname_json|raw }} + "さん";
+                  function add_to_com(button) {
+                    document.getElementById("p_input_com").value += {{ resname_json|raw }} + button.dataset.authorSuffix;
                   }
                 </script>
                 {% if elapsed_time == 0  or  nowtime - bbsline['past'] < elapsed_time %}
                   <p>
-                    <button class="copy_button" onclick="add_to_com()">投稿者名をコピー</button>
-                    （投稿者名をコピぺできます）
+                    <button class="copy_button" data-author-suffix="{{ ui.author_suffix }}" onclick="add_to_com(this)">{{ ui.copy_author }}</button>
+                    {{ ui.copy_author_help }}
                   </p>
                   {% include 'components/eda_resForm.twig' with {'resno' : bbsline['tid']} %} <!-- 返信フォーム -->
                 {% else %}
-                  <p>このスレは古いので返信できません</p>
+                  <p>{{ ui.thread_old }}</p>
                 {% endif %}
               {% else %}
-                <p><a href="{{ self }}?mode=res&amp;res={{ bbsline['parent'] }}">このスレッドへ</a></p>
+                <p><a href="{{ self }}?mode=res&amp;res={{ bbsline['parent'] }}">{{ ui.parent_thread }}</a></p>
               {% endif %}
             </section>
           {% endif %}
@@ -125,9 +126,9 @@
     {% endfor %}
   {% else %}
     <section>
-      <h3 class="oyat">エラー</h3>
+      <h3 class="oyat">{{ ui.error_title }}</h3>
       <h4>none</h4>
-      <p>そんなスレッドないです。</p>
+      <p>{{ ui.thread_missing }}</p>
     </section>
   {% endif %}
 </div>
@@ -137,10 +138,11 @@
     </footer>
     <!-- scripts -->
     <script src="assets/js/sodane.js"></script>
-    <script src="trip-preview.js?v={{ trip_preview_version }}" data-endpoint="{{ self }}?mode=trip_preview"></script>
-    <script src="post-preview.js?v={{ post_preview_version }}"></script>
+    <script src="assets/js/imageClipboard.js"></script>
+    <script data-labels="{{ (ui ?? {})|filter((value, key) => key starts with 'trip_preview_')|json_encode }}" src="trip-preview.js?v={{ trip_preview_version }}" data-endpoint="{{ self }}?mode=trip_preview"></script>
+    <script data-labels="{{ (ui ?? {})|filter((value, key) => key starts with 'post_preview_')|json_encode }}" src="post-preview.js?v={{ post_preview_version }}"></script>
     {% if use_image_upload %}
-    <script src="animation-upload.js?v={{ animation_upload_version }}" data-endpoint="{{ self }}?mode=animation_upload"
+    <script data-labels="{{ (ui ?? {})|filter((value, key) => key starts with 'animation_upload_')|json_encode }}" src="animation-upload.js?v={{ animation_upload_version }}" data-endpoint="{{ self }}?mode=animation_upload"
       data-neo-dir="{{ neo_dir }}" data-tegaki-dir="{{ tegaki_dir }}"
     data-tegaki-enabled="{{ use_tegaki ? '1' : '0' }}"
     data-max-work-bytes="{{ animation_upload_max_bytes }}"

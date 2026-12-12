@@ -10,7 +10,7 @@
     {{$bbsline['created']}} {{$updatemark}} {{$bbsline['modified']}}
   @endif
   @if ($bbsline['mail'])
-    <span class="mail"><a href="mailto:{{$bbsline['mail']}}">[mail]</a></span>
+    <span class="mail"><a href="mailto:{{$bbsline['mail']}}">[{{ $ui['email_link'] }}]</a></span>
   @endif
   @if ($bbsline['a_url'])
     <span class="url"><a href="{{$bbsline['a_url']}}" target="_blank" rel="nofollow noopener noreferrer">[URL]</a></span>
@@ -18,8 +18,8 @@
   @if ($display_id)
     <span class="id">ID：{{$bbsline['id']}}</span>
   @endif
-  <span class="sodane"><a href="{{$self}}?mode=sodane&amp;resto={{$bbsline['tid']}}" data-sodane-token="{{$sodane_token}}">
-  {{$sodane}}
+  <span class="sodane"><a href="{{$self}}?mode=sodane&amp;resto={{$bbsline['tid']}}" data-sodane-error="{{ $ui['sodane_error'] }}" data-sodane-network="{{ $ui['sodane_network'] }}" data-sodane-token="{{$sodane_token}}">
+  {{ $ui['sodane_label'] ?? $sodane }}
   @if ($bbsline['sodane'] != 0)
     x{{$bbsline['sodane']}}
   @else

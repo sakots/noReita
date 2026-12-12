@@ -181,6 +181,11 @@ final class Config {
       throw new ConfigException('admin.password must be changed in config.local.php.');
     }
 
+    require_once __DIR__ . '/board_locale.inc.php';
+    if (!BoardLocale::supports(self::valueAt($values, 'site.default_locale'))) {
+      throw new ConfigException('site.default_locale is not supported.');
+    }
+
     $base_url = self::valueAt($values, 'site.base_url');
     $scheme = is_string($base_url) ? parse_url($base_url, PHP_URL_SCHEME) : null;
     if (!filter_var($base_url, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
