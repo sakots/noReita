@@ -1135,10 +1135,10 @@ function search(ApplicationContext $context): void {
     $criteria = public_search_criteria();
     $repository = new BoardRepository();
     $page_value = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $pagination = catalog_paging(
-      $repository->countPublicSearch($criteria), Config::int('board.catalog_size'), $page_value === false || $page_value === null ? 1 : $page_value
-    );
-    $posts = $repository->searchVisiblePosts($criteria, $pagination['start'], Config::int('board.catalog_size'));
+    $total = $repository->countPublicSearch($criteria);
+    $page_size = Config::int('board.catalog_size');
+    $pagination = catalog_paging($total, $page_size, $page_value === false || $page_value === null ? 1 : $page_value);
+    $posts = $repository->searchVisiblePosts($criteria, $pagination['start'], $page_size);
 
     $oya = array();
     $ko = array();
@@ -1161,7 +1161,7 @@ function search(ApplicationContext $context): void {
     $dat['catalogmode'] = 'search';
     $dat['search_term'] = $criteria['query'];
     $dat['search_label'] = PublicPostSearch::label($criteria);
-    $dat['s_result'] = $repository->countPublicSearch($criteria);
+    $dat['s_result'] = $total;
     $dat['search_criteria'] = $criteria;
     $dat['catalog_paging_query'] = 'mode=search&' . PublicPostSearch::queryString($criteria);
     $dat['catalog_paging_enabled'] = true;
