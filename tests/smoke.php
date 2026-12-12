@@ -3047,7 +3047,7 @@ foreach (['short first', 'long first', 'URL limit', 'short cached only'] as $cas
   });
 }
 
-smoke_test('external image thumbnails use a stable cache filename and remove legacy files', static function (): bool {
+smoke_test('external image thumbnails use a stable cache filename and remove legacy or expired files', static function (): bool {
   $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'noreita_external_cache_' . bin2hex(random_bytes(8));
   if (!mkdir($directory, 0700)) return false;
   $input = $directory . DIRECTORY_SEPARATOR . 'source.png';
@@ -3061,9 +3061,17 @@ smoke_test('external image thumbnails use a stable cache filename and remove leg
     $output = $thumbnail->getOutputPath();
     $cached = $directory . DIRECTORY_SEPARATOR . 'cached_thumb.' . pathinfo((string)$output, PATHINFO_EXTENSION);
     if ($output !== $cached || !is_file($cached)) return false;
-    if (file_put_contents($legacy, 'legacy') === false) return false;
-    ExternalImageService::cleanupLegacyThumbnails($directory);
-    return !is_file($legacy) && is_file($cached);
+    $expired = $directory . DIRECTORY_SEPARATOR . 'expired_thumb.webp';
+    $unrelated = $directory . DIRECTORY_SEPARATOR . 'unrelated.webp';
+    $old = time() - 2 * 86400;
+    if (file_put_contents($legacy, 'legacy') === false || !touch($expired, $old) || !touch($unrelated, $old)) return false;
+
+    ExternalImageService::cleanupThumbnails($directory, 0);
+    if (is_file($legacy) || !is_file($expired)) return false;
+
+    if (!touch($legacy)) return false;
+    ExternalImageService::cleanupThumbnails($directory, 1);
+    return !is_file($legacy) && !is_file($expired) && is_file($cached) && is_file($unrelated);
   } finally {
     foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
       if (is_file($file)) unlink($file);

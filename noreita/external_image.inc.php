@@ -212,17 +212,27 @@ final class ExternalImageService {
     }
   }
 
-  // 旧実装が一時ファイル名で残した外部画像サムネイルを削除する。
-  public static function cleanupLegacyThumbnails(string $thumbnail_dir): void {
+  public static function cleanupThumbnails(string $thumbnail_dir, int $retention_days): void {
     if (!is_dir($thumbnail_dir)) return;
+    $cutoff = $retention_days > 0 ? time() - $retention_days * 86400 : null;
     try {
-      $checked = 0;
+      $legacy_checked = 0;
       foreach (new DirectoryIterator($thumbnail_dir) as $file) {
-        if ($checked >= 1000) break;
-        if ($file->isDot() || !$file->isFile()) continue;
-        $checked++;
-        if (preg_match('/\Anoreita_thumb_[A-Za-z0-9_-]+\.(?:jpg|png|gif|webp|avif)\z/iD', $file->getFilename()) === 1) {
-          @unlink($file->getPathname());
+        if ($cutoff === null && $legacy_checked >= 1000) break;
+        if ($file->isDot()) continue;
+        $name = $file->getFilename();
+        // 旧形式だけに適用する走査上限。期限切れの現行形式は全件を確認する。
+        if ($legacy_checked < 1000 && $file->isFile()) {
+          $legacy_checked++;
+          if (preg_match('/\Anoreita_thumb_[A-Za-z0-9_-]+\.(?:jpg|png|gif|webp|avif)\z/iD', $name) === 1) {
+            @unlink($file->getPathname());
+            continue;
+          }
+        }
+        if ($cutoff !== null && preg_match('/_thumb\.(jpg|png|gif|webp|avif)$/', $name) && !$file->isDir()) {
+          $path = $file->getPathname();
+          $modified = @filemtime($path);
+          if ($modified !== false && $modified < $cutoff) safe_unlink($path);
         }
       }
     } catch (Throwable $e) {

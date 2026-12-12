@@ -323,7 +323,7 @@ try {
 
 del_temp();
 
-clean_old_thumbnails();
+ExternalImageService::cleanupThumbnails(__DIR__ . '/thumbnail/', Config::int('limits.external_thumbnail_days'));
 
 //var_dump($_COOKIE);
 
@@ -2908,29 +2908,6 @@ function check_AsyncRequest($picfile=''): void {
 /* テンポラリ内のゴミ除去 */
 function del_temp(): void {
   ImageService::cleanupTemporaryFiles(Config::string('paths.temporary'), Config::int('limits.temporary_days'));
-}
-
-//古い外部画像サムネイルの削除
-function clean_old_thumbnails(): void {
-  $thumbnail_dir = __DIR__ . '/thumbnail/';
-  ExternalImageService::cleanupLegacyThumbnails($thumbnail_dir);
-  if (Config::int('limits.external_thumbnail_days') <= 0) {
-    return;
-  }
-  if (!is_dir($thumbnail_dir)) {
-    return;
-  }
-  $handle = opendir($thumbnail_dir);
-  while ($file = readdir($handle)) {
-    $file_path = $thumbnail_dir . $file;
-    if (!is_dir($file_path) && preg_match('/_thumb\.(jpg|png|gif|webp|avif)$/', $file)) {
-      $lapse = time() - filemtime($file_path);
-      if ($lapse > (Config::int('limits.external_thumbnail_days') * 24 * 3600)) {
-        safe_unlink($file_path);
-      }
-    }
-  }
-  closedir($handle);
 }
 
 //画像保存
