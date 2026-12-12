@@ -2,8 +2,8 @@
 <form class="board-locale-picker" action="{{ self }}" method="post">
   <input type="hidden" name="mode" value="select_locale">
   <input type="hidden" name="token" value="{{ ui_locale_token }}">
-  {% for field in ['return_page', 'return_thread', 'return_form'] %}
-    {% set value = {return_page: return_page ?? null, return_thread: return_thread ?? null, return_form: return_form ?? null}[field] %}
+  {% for field in ['return_page', 'return_thread', 'return_form', 'return_admin'] %}
+    {% set value = {return_page: return_page ?? null, return_thread: ui_admin_post ?? return_thread ?? null, return_form: return_form ?? null, return_admin: ui_admin_return ?? null}[field] %}
     {% if value is not null %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endif %}
   {% endfor %}
   <label>{{ ui.locale }}

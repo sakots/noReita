@@ -1791,6 +1791,58 @@ PHP;
             && str_contains($body, 'CSRF 令牌不匹配。')
             && !str_contains($body, 'CSRF token mismatch.');
         });
+      integration_test('administration shares the public locale without bypassing authorization: ' . $reply_url_theme,
+        static function () use ($root, $base_url, $shared_thread_id, $reply_url_theme): bool {
+          $jar = $root . '/admin-locale-' . $reply_url_theme . '-cookies.txt';
+          $login_url = $base_url . '?mode=admin_in';
+          [$status, $body] = http_request($login_url, $jar, accept_language: 'zh-TW');
+          if ($status !== 200 || !str_contains($body, '<html lang="zh-Hant"')
+            || !str_contains($body, 'name="return_admin" value="admin_in"')
+            || !str_contains($body, '>套用</button>')) return false;
+          $sid = cookie_value($jar, 'noreita_session');
+          if ($sid === null) return false;
+          $token = hash('sha256', $sid);
+          [$status, , $redirect] = http_request($base_url, $jar, [
+            'mode' => 'select_locale', 'return_admin' => 'admin_in', 'locale' => 'zh-Hans', 'token' => $token,
+          ]);
+          if ($status !== 303 || !str_ends_with($redirect, '?mode=admin_in')) return false;
+          [$status, $body, , $headers] = http_request($base_url . '?mode=admin', $jar, accept_language: 'en');
+          if ($status !== 403 || !str_contains($body, '<html lang="zh-Hans"')
+            || !str_contains($body, '请先以管理员身份登录。')
+            || !str_contains($headers['cache-control'] ?? '', 'no-store')) return false;
+          [$status, $body] = http_request($base_url . '?mode=admin_login', $jar, [
+            'adminpass' => 'wrong-password', 'token' => $token,
+          ]);
+          if ($status !== 403 || !str_contains($body, '管理员密码不正确。')) return false;
+          [$status, $body] = http_request($base_url . '?mode=admin_login', $jar, [
+            'adminpass' => 'integration-admin-pass', 'token' => 'invalid',
+          ]);
+          if ($status !== 403 || !str_contains($body, 'CSRF 令牌不匹配。')) return false;
+          [$status] = http_request($base_url . '?mode=admin_login', $jar, [
+            'adminpass' => 'integration-admin-pass', 'token' => $token,
+          ]);
+          if ($status !== 302) return false;
+          $post_query = '?mode=admin_post&id=' . $shared_thread_id;
+          foreach (['admin', 'admin_config', 'admin_errorlog', 'admin_auditlog', 'admin_temporary_images',
+            'admin_post&id=' . $shared_thread_id, 'admin_edit&id=' . $shared_thread_id] as $route) {
+            [$status, $body, , $headers] = http_request($base_url . '?mode=' . $route, $jar, accept_language: 'en');
+            if ($status !== 200 || !str_contains($body, '<html lang="zh-Hans"')
+              || !str_contains($body, '>应用</button>')
+              || !str_contains($headers['cache-control'] ?? '', 'no-store')) {
+              throw new RuntimeException('Wrong locale, cache policy, or missing picker for ' . $route);
+            }
+          }
+          $sid = cookie_value($jar, 'noreita_session');
+          if ($sid === null) return false;
+          [$status, , $redirect] = http_request($base_url, $jar, [
+            'mode' => 'select_locale', 'return_admin' => 'admin_post', 'return_thread' => $shared_thread_id,
+            'locale' => 'en', 'token' => hash('sha256', $sid),
+          ]);
+          if ($status !== 303 || !str_ends_with($redirect, $post_query)) return false;
+          [$status, $body] = http_request($base_url, $jar, accept_language: 'ja');
+          return $status === 200 && str_contains($body, '<html lang="en"')
+            && str_contains($body, '>Apply</button>');
+        });
       integration_test('thread reply profile URLs allow only valid HTTP and HTTPS links: ' . $reply_url_theme,
         static function () use ($db, $base_url, $cookie_jar, $shared_thread_id, $reply_url_id, $reply_url_marker): bool {
           foreach ([
@@ -3619,7 +3671,7 @@ PHP;
       && $hidden_filter_status === 200
       && str_contains($hidden_filter_body, 'name="delno[]" value="' . $post_id . '"')
       && str_contains($hidden_filter_body, '非表示')
-      && str_contains($hidden_filter_body, 'selected post(s) were hidden')
+      && str_contains($hidden_filter_body, '選択した1件の記事を非表示にしました。')
       && $hidden_search_status === 200 && str_contains($hidden_search_body, '0件');
   });
 
@@ -3651,7 +3703,7 @@ PHP;
     $visible_search_status, $visible_search_body, $marker
   ): bool {
     return $show_status === 302 && $visible_value === 0
-      && $visible_admin_status === 200 && str_contains($visible_admin_body, 'selected post(s) were made visible')
+      && $visible_admin_status === 200 && str_contains($visible_admin_body, '選択した1件の記事を再表示しました。')
       && $visible_search_status === 200 && str_contains($visible_search_body, $marker);
   });
 
@@ -4207,7 +4259,7 @@ PHP;
   ]);
   [$rate_third_status, $rate_third_body, , $rate_third_headers] = http_request($base_url . '?mode=admin_login', $cookie_jar, [
     'adminpass' => $rate_limit_password, 'token' => $rate_limit_token,
-  ]);
+  ], accept_language: 'en');
   [$rate_correct_status, $rate_correct_body, , $rate_correct_headers] = http_request($base_url . '?mode=admin_login', $cookie_jar, [
     'adminpass' => 'integration-admin-pass', 'token' => $rate_limit_token,
   ]);

@@ -354,6 +354,18 @@ $_SESSION['usercode'] = $usercode;
 
 /*-----------mode-------------*/
 
+// Read-only admin routes that the language picker may return to; true means a post ID is required.
+const BOARD_ADMIN_LOCALE_RETURN = [
+  'admin' => false,
+  'admin_in' => false,
+  'admin_config' => false,
+  'admin_errorlog' => false,
+  'admin_auditlog' => false,
+  'admin_temporary_images' => false,
+  'admin_post' => true,
+  'admin_edit' => true,
+];
+
 $mode = (string)filter_input_data('POST','mode');
 $mode = $mode ?: (string)filter_input_data('GET','mode');
 
@@ -367,10 +379,15 @@ if ($mode === '' && $shared_resno !== false && $shared_resno !== null) {
 $bundled_theme = in_array($theme_runtime['base_id'], ['eda', 'monoreita'], true);
 $localized_theme = $bundled_theme
   && !in_array('react', array_column($theme_runtime['stylesheet_themes'], 'id'), true);
+$admin_route = array_key_exists($mode, BOARD_ADMIN_LOCALE_RETURN)
+  || in_array($mode, ['admin_login', 'admin_logout', 'admin_delete', 'admin_manage',
+    'admin_theme_settings', 'admin_config_save', 'admin_temporary_images_manage'], true)
+  || ($mode === 'editexec' && filter_input(INPUT_POST, 'admin_edit', FILTER_VALIDATE_BOOLEAN));
 $translation = null;
-if ($localized_theme && in_array($mode, [
-  '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'select_locale', 'paint', 'animation_upload', 'sodane',
-], true)) {
+if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
+  || ($localized_theme && in_array($mode, [
+    '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'animation_upload', 'sodane',
+  ], true))) {
   $translation = new BoardTranslation(BoardLocale::resolve(Config::string('site.default_locale')));
   if ($mode !== 'paint') {
     header('Cache-Control: private, no-store');
@@ -380,7 +397,18 @@ if ($localized_theme && in_array($mode, [
   $dat['ui_locales'] = BoardLocale::LABELS;
   $dat['ui_locale_token'] = RequestSecurity::csrfToken();
 }
-if ($bundled_theme) $dat['ui'] = ($translation ?? new BoardTranslation('ja'))->ui();
+if ($bundled_theme) {
+  $view_language = $translation ?? new BoardTranslation('ja');
+  $dat['ui'] = $view_language->ui();
+  if ($admin_route) {
+    $dat['ui'] += $view_language->admin();
+    if (BOARD_ADMIN_LOCALE_RETURN[$mode] ?? false) {
+      $dat['ui_admin_post'] = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+    }
+    $dat['ui_admin_return'] = array_key_exists($mode, BOARD_ADMIN_LOCALE_RETURN)
+      ? $mode : ($mode === 'admin_login' ? 'admin_in' : 'admin');
+  }
+}
 $application_context = new ApplicationContext(
   $en, $template_engine, $dat, $usercode, $req_method, $theme_directory, $translation
 );
@@ -529,7 +557,12 @@ function select_board_locale(ApplicationContext $context): void {
   $thread = filter_input(INPUT_POST, 'return_thread', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
   $page = filter_input(INPUT_POST, 'return_page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
   $form = filter_input(INPUT_POST, 'return_form');
-  if ($form === '1' || $form === 'pictmp') {
+  $admin = filter_input(INPUT_POST, 'return_admin');
+  if (is_string($admin) && array_key_exists($admin, BOARD_ADMIN_LOCALE_RETURN)) {
+    $requires_post = BOARD_ADMIN_LOCALE_RETURN[$admin];
+    $query = '?mode=' . ($requires_post && !$thread ? 'admin' : $admin);
+    if ($requires_post && $thread) $query .= '&id=' . $thread;
+  } elseif ($form === '1' || $form === 'pictmp') {
     $query = $form === 'pictmp' ? '?mode=pictmp' : '?mode=piccom';
     if ($thread) $query .= '&resto=' . $thread;
   } elseif ($thread) {
@@ -2164,14 +2197,14 @@ function editform(ApplicationContext $context, ?int $authorized_post_id = null, 
 
   $edit_no = $authorized_post_id ?? filter_input(INPUT_POST, 'delno',FILTER_VALIDATE_INT);
   if ($edit_no == "") {
-    render_error($context, $en ? 'Please enter the post number.' : '記事番号を入力してください');
+    admin_error($context, 'error.admin.edit_post_number_required', 400);
   }
 
   //記事呼び出し
   try {
     if ($authorized_as_admin
       && !AdminAuth::isAuthenticated(Config::string('admin.password'), Config::int('admin.session_lifetime'))) {
-      render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
+      admin_error($context, 'error.admin.login_required', 403);
     }
     $service = new PostService(new BoardRepository(), Config::string('paths.images'));
     $authorization = $service->authorize((int)$edit_no, (string)$post_pwd, $authorized_as_admin);
@@ -2179,7 +2212,7 @@ function editform(ApplicationContext $context, ?int $authorized_post_id = null, 
     if ($authorization['role'] === 'owner') {
       $dat['message'] = $en ? 'Editing mode...' : '編集モード...';
     } else {
-      $dat['message'] = $en ? 'Administrator editing mode...' : '管理者編集モード...';
+      $dat['message'] = admin_message($context, 'error.admin.editing_mode');
     }
     $msg['input_name'] = PostService::nameForEdit(
       (string)$msg['a_name'], (string)($dat['name_cookie'] ?? ''), $authorization['role'] === 'owner'
@@ -2199,11 +2232,11 @@ function editform(ApplicationContext $context, ?int $authorized_post_id = null, 
     $dat['othermode'] = 'edit'; //編集モード
     echo $template_engine->render(OTHERFILE, $dat);
   } catch (PostNotFoundException $e) {
-    render_error($context, $en ? 'That post does not exist.' : 'そんな記事ないです。', 404);
+    admin_error($context, 'error.admin.post_not_found', 404);
   } catch (PostAuthorizationException $e) {
-    render_error($context, $en ? 'Invalid password or post number.' : 'パスワードまたは記事番号が違います。', 403);
+    admin_error($context, 'error.admin.edit_authorization', 403);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to open edit mode.' : '編集画面を開けませんでした。', 500, $e);
+    admin_error($context, 'error.admin.edit_open_failed', 500, $e);
   }
 }
 
@@ -2218,7 +2251,7 @@ function editexec(ApplicationContext $context): void {
     try {
       RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
     } catch (RequestSecurityException $e) {
-      render_error($context, $e->getMessage(), $e->getCode() ?: 403);
+      admin_validation_error($context, $e, 403);
     }
   }
 
@@ -2237,7 +2270,7 @@ function editexec(ApplicationContext $context): void {
   $edit_as_admin = filter_input_data('POST', 'admin_edit') === '1';
   if ($edit_as_admin
     && !AdminAuth::isAuthenticated(Config::string('admin.password'), Config::int('admin.session_lifetime'))) {
-    render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
+    admin_error($context, 'error.admin.login_required', 403);
   }
 
   //ホスト取得
@@ -2248,7 +2281,7 @@ function editexec(ApplicationContext $context): void {
     );
     PostValidator::validate($input, $rules);
   } catch (PostValidationException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 400);
+    admin_validation_error($context, $e, 400);
     return;
   }
   //↑セキュリティ関連ここまで
@@ -2278,23 +2311,55 @@ function editexec(ApplicationContext $context): void {
         '', '', $https_only, true
       );
     }
-    $dat['message'] = $en ? 'Editing completed successfully.' : '編集完了しました。';
+    $dat['message'] = admin_message($context, 'error.admin.edit_completed');
   } catch (PostContentConflictException $e) {
-    render_error($context, $en ? 'The post image or NSFW setting changed. Please reopen the edit form.' : '投稿画像またはNSFW設定が変更されました。編集画面を開き直してください。', 409);
+    admin_error($context, 'error.admin.edit_conflict', 409);
     return;
   } catch (PostNotFoundException $e) {
-    render_error($context, $en ? 'That post does not exist.' : 'そんな記事ないです。', 404);
+    admin_error($context, 'error.admin.post_not_found', 404);
     return;
   } catch (PostAuthorizationException $e) {
-    render_error($context, $en ? 'Invalid password or post number.' : 'パスワードまたは記事番号が違います。', 403);
+    admin_error($context, 'error.admin.edit_authorization', 403);
     return;
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Editing failed.' : '編集に失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.edit_failed', 500, $e);
     return;
   }
   unset($name, $mail, $sub, $com, $image_alt, $url, $pwd, $picfile);
   //header('Location:'.Config::string('site.script_name'));
-  ok($context, $en ? 'Successfully edited. Switching screen.' : '編集に成功しました。画面を切り替えます。');
+  ok($context, admin_message($context, 'error.admin.edit_success'));
+}
+
+/** @param array<string,string|int> $values */
+function admin_message(ApplicationContext $context, string $key, array $values = []): string {
+  return ($context->translation ?? new BoardTranslation($context->english ? 'en' : 'ja'))->message($key, $values);
+}
+
+function admin_error(ApplicationContext $context, string $key, int $status, ?Throwable $cause = null): void {
+  $legacy_locale = $context->english ? 'en' : 'ja';
+  $translation = $context->translation;
+  $legacy = $translation?->locale === $legacy_locale ? $translation : new BoardTranslation($legacy_locale);
+  $diagnostic = $legacy->message($key);
+  // Keep diagnostic records independent of the viewer's language.
+  $message = $translation === null || $translation === $legacy ? $diagnostic : $translation->message($key);
+  render_error($context, $message, $status, $cause, $diagnostic);
+}
+
+function admin_validation_error(
+  ApplicationContext $context, RequestSecurityException|PostValidationException $error, int $default_status
+): void {
+  $diagnostic = $error->getMessage();
+  $message = $error->translationKey !== null
+    ? $context->translation?->message($error->translationKey) ?? $diagnostic
+    : $diagnostic;
+  render_error($context, $message, $error->getCode() ?: $default_status, diagnostic: $diagnostic);
+}
+
+function admin_flash_message(ApplicationContext $context, string $slot): string {
+  $message = $_SESSION[$slot] ?? '';
+  unset($_SESSION[$slot]);
+  if (is_string($message)) return $message;
+  return admin_message($context, $message[0], $message[1] ?? []);
 }
 
 //管理モードin
@@ -2312,13 +2377,8 @@ function admin_in(ApplicationContext $context): void {
 }
 
 function admin_login(ApplicationContext $context): void {
-  $en = $context->english;
   admin_no_store();
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
+  admin_require_csrf($context);
   $client_ip = RequestInfo::clientIp();
   $client_ip = $client_ip !== '' ? $client_ip : 'unknown';
   $limiter = new AdminLoginRateLimiter(
@@ -2335,12 +2395,11 @@ function admin_login(ApplicationContext $context): void {
     if (random_int(1, 100) === 1) $limiter->cleanupExpired();
     $retry_after = $limiter->retryAfter($client_ip);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Administrator login protection failed.' : '管理者ログイン保護の処理に失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.login_protection_failed', 500, $e);
   }
   if ($retry_after > 0) {
     header('Retry-After: ' . $retry_after);
-    render_error($context, $en ? 'Too many administrator login attempts. Please try again later.'
-      : '管理者ログインの試行回数が多すぎます。時間をおいて再試行してください。', 429);
+    admin_error($context, 'error.admin.login_rate_limited', 429);
   }
   $password = (string)filter_input_data('POST', 'adminpass');
   if (!AdminAuth::login($password, Config::string("admin.password"))) {
@@ -2348,32 +2407,26 @@ function admin_login(ApplicationContext $context): void {
     try {
       $retry_after = $limiter->recordFailure($client_ip);
     } catch (Throwable $e) {
-      render_error($context, $en ? 'Administrator login protection failed.' : '管理者ログイン保護の処理に失敗しました。', 500, $e);
+      admin_error($context, 'error.admin.login_protection_failed', 500, $e);
     }
     if ($retry_after > 0) {
       header('Retry-After: ' . $retry_after);
-      render_error($context, $en ? 'Too many administrator login attempts. Please try again later.'
-        : '管理者ログインの試行回数が多すぎます。時間をおいて再試行してください。', 429);
+      admin_error($context, 'error.admin.login_rate_limited', 429);
     }
-    render_error($context, $en ? 'Administrator password is incorrect.' : '管理パスが違います。', 403);
+    admin_error($context, 'error.admin.login_password_incorrect', 403);
   }
   try {
     $limiter->clear($client_ip);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Administrator login protection failed.' : '管理者ログイン保護の処理に失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.login_protection_failed', 500, $e);
   }
   ApplicationErrorHandler::reportAdminAudit('login');
   redirect(Config::string('site.script_name') . '?mode=admin');
 }
 
 function admin_logout(ApplicationContext $context): void {
-  $en = $context->english;
   admin_no_store();
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
+  admin_require_csrf($context);
   ApplicationErrorHandler::reportAdminAudit('logout');
   AdminAuth::logout();
   redirect(Config::string('site.script_name') . '?mode=admin_in');
@@ -2384,22 +2437,15 @@ function admin_delete(ApplicationContext $context): void {
 }
 
 function admin_manage(ApplicationContext $context, ?string $forced_operation = null): void {
-  $en = $context->english;
   admin_no_store();
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
-  if (!AdminAuth::isAuthenticated(Config::string("admin.password"), Config::int('admin.session_lifetime'))) {
-    render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
-  }
+  admin_require_csrf($context);
+  require_admin_session($context);
 
   $selected = filter_input_data('POST', 'delno');
   if (!is_array($selected)) $selected = [];
   $operation = $forced_operation ?? (string)filter_input_data('POST', 'operation');
   if (!in_array($operation, ['hide', 'show', 'delete'], true)) {
-    render_error($context, $en ? 'Invalid administration operation.' : '管理操作が不正です。', 400);
+    admin_error($context, 'error.admin.operation_invalid', 400);
   }
   try {
     $service = new PostService(
@@ -2410,23 +2456,20 @@ function admin_manage(ApplicationContext $context, ?string $forced_operation = n
       $count = $service->deleteManyAsAdmin($selected);
       unset($_SESSION['admin_image_usage']);
       ApplicationErrorHandler::reportAdminAudit('post-delete', ['posts' => $count]);
-      $_SESSION['admin_message'] = $en
-        ? "{$count} selected post(s) were deleted."
-        : "選択した{$count}件の記事を完全削除しました。";
+      $message = 'error.admin.posts_deleted';
     } else {
       $hidden = $operation === 'hide';
       $count = $service->setVisibilityManyAsAdmin($selected, $hidden);
       ApplicationErrorHandler::reportAdminAudit($hidden ? 'post-hide' : 'post-show', ['posts' => $count]);
-      $_SESSION['admin_message'] = $en
-        ? "{$count} selected post(s) were " . ($hidden ? 'hidden.' : 'made visible.')
-        : "選択した{$count}件の記事を" . ($hidden ? '非表示にしました。' : '再表示しました。');
+      $message = $hidden ? 'error.admin.posts_hidden' : 'error.admin.posts_shown';
     }
+    $_SESSION['admin_message'] = [$message, ['count' => $count]];
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Please select at least one post.' : '操作する記事を選択してください。', 400);
+    admin_error($context, 'error.admin.select_posts', 400);
   } catch (PostNotFoundException $e) {
-    render_error($context, $en ? 'The selected posts do not exist.' : '選択した記事が見つかりません。', 404);
+    admin_error($context, 'error.admin.selected_posts_not_found', 404);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to update the selected posts.' : '選択した記事の更新に失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.posts_update_failed', 500, $e);
   }
   redirect(Config::string('site.script_name') . '?mode=admin');
 }
@@ -2452,92 +2495,89 @@ function theme_settings_provider(string $theme_directory): ?object {
 function admin_config(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   require_admin_session($context);
   try {
     $dat['config_php'] = ConfigEditor::editablePhp();
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Configuration is unavailable.' : '設定を読み込めませんでした。', 500, $e);
+    admin_error($context, 'error.admin.config_unavailable', 500, $e);
     return;
   }
   $dat['othermode'] = 'admin_config';
   $dat['token'] = RequestSecurity::csrfToken();
-  $dat['config_message'] = (string)($_SESSION['config_message'] ?? '');
-  unset($_SESSION['config_message']);
+  $dat['config_message'] = admin_flash_message($context, 'config_message');
   echo $template_engine->render(OTHERFILE, $dat);
 }
 
 function admin_config_save(ApplicationContext $context): void {
-  $en = $context->english;
-
   admin_no_store();
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
+  admin_require_csrf($context);
   require_admin_session($context);
   $source = $_POST['configuration'] ?? null;
   if (!is_string($source)) {
-    render_error($context, $en ? 'Configuration is required.' : '設定を入力してください。', 400);
+    admin_error($context, 'error.admin.config_required', 400);
   }
   try {
     ConfigEditor::save(__DIR__, $source);
     ApplicationErrorHandler::reportAdminAudit('configuration-save');
-    $_SESSION['config_message'] = $en
-      ? 'Configuration was saved. It will take effect on the next request.'
-      : '設定を保存しました。次のリクエストから反映されます。';
+    $_SESSION['config_message'] = ['error.admin.config_saved'];
   } catch (InvalidArgumentException|ConfigException $e) {
-    render_error($context, ($en ? 'Invalid configuration: ' : '設定が不正です: ') . $e->getMessage(), 400);
+    $legacy = new BoardTranslation($context->english ? 'en' : 'ja');
+    $diagnostic = $legacy->message('error.admin.config_invalid', ['detail' => $e->getMessage()]);
+    $message = $diagnostic;
+    if ($context->translation !== null) {
+      $detail = match (true) {
+        $e instanceof ConfigSyntaxException => $context->translation->message($e->translationKey),
+        $e instanceof ConfigException && $e->translationKey !== null =>
+          $context->translation->message($e->translationKey, $e->translationValues),
+        default => '',
+      };
+      $message = $detail === ''
+        ? $context->translation->message('error.admin.config_invalid_general')
+        : $context->translation->message('error.admin.config_invalid', ['detail' => $detail]);
+    }
+    render_error($context, $message, 400, diagnostic: $diagnostic);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to save configuration.' : '設定を保存できませんでした。', 500, $e);
+    admin_error($context, 'error.admin.config_save_failed', 500, $e);
   }
   redirect(Config::string('site.script_name') . '?mode=admin_config');
 }
 
 function admin_theme_settings(ApplicationContext $context): void {
-  $en = $context->english;
-
   admin_no_store();
-  $settings = null;
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
+  admin_require_csrf($context);
   require_admin_session($context);
   try {
     $settings = theme_settings_provider($context->themeDirectory);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Theme settings are unavailable.' : 'テーマ設定を利用できません。', 500, $e);
+    admin_error($context, 'error.admin.theme_unavailable', 500, $e);
     return;
   }
   if ($settings === null) {
-    render_error($context, $en ? 'Theme color settings are unavailable for this theme.' : 'このテーマでは配色設定を利用できません。', 404);
+    admin_error($context, 'error.admin.theme_colors_unavailable', 404);
     return;
   }
 
   $operation = (string)filter_input_data('POST', 'operation');
   if (!in_array($operation, ['save', 'reset'], true)) {
-    render_error($context, $en ? 'Invalid theme settings operation.' : 'テーマ設定の操作が不正です。', 400);
+    admin_error($context, 'error.admin.theme_operation_invalid', 400);
   }
   try {
     if ($operation === 'reset') {
       $settings->reset();
       ApplicationErrorHandler::reportAdminAudit('theme-settings-reset');
-      $_SESSION['theme_settings_message'] = $en ? 'Theme settings were reset.' : 'テーマ標準の設定に戻しました。';
+      $_SESSION['theme_settings_message'] = ['error.admin.theme_reset'];
     } else {
       $values = $_POST['theme_settings'] ?? null;
       if (!is_array($values)) throw new InvalidArgumentException('Invalid theme settings.');
       $settings->save($values);
       ApplicationErrorHandler::reportAdminAudit('theme-settings-save');
-      $_SESSION['theme_settings_message'] = $en ? 'Theme settings were saved.' : 'テーマ設定をサイト全体に保存しました。';
+      $_SESSION['theme_settings_message'] = ['error.admin.theme_saved'];
     }
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Invalid theme settings values.' : 'テーマ設定の値が不正です。', 400);
+    admin_error($context, 'error.admin.theme_values_invalid', 400);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to save theme settings.' : 'テーマ設定を保存できませんでした。', 500, $e);
+    admin_error($context, 'error.admin.theme_save_failed', 500, $e);
   }
   redirect(Config::string('site.script_name') . '?mode=admin');
 }
@@ -2550,21 +2590,25 @@ function admin_no_store(): void {
 }
 
 function admin_post_id(ApplicationContext $context): int {
-  $en = $context->english;
-
   $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
   if ($id === false || $id === null) {
-    render_error($context, $en ? 'Invalid post number.' : '記事番号が不正です。', 400);
+    admin_error($context, 'error.post_number_invalid', 400);
   }
   return (int)$id;
 }
 
 function require_admin_session(ApplicationContext $context): void {
-  $en = $context->english;
-
   admin_no_store();
   if (!AdminAuth::isAuthenticated(Config::string("admin.password"), Config::int('admin.session_lifetime'))) {
-    render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
+    admin_error($context, 'error.admin.login_required', 403);
+  }
+}
+
+function admin_require_csrf(ApplicationContext $context): void {
+  try {
+    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->english);
+  } catch (RequestSecurityException $e) {
+    admin_validation_error($context, $e, 403);
   }
 }
 
@@ -2572,20 +2616,19 @@ function require_admin_session(ApplicationContext $context): void {
 function admin_errorlog(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   require_admin_session($context);
   $dates = ErrorLogReader::availableDates(__DIR__ . '/errorlog');
   $date_input = (string)(filter_input_data('GET', 'log_date') ?? '');
   if ($date_input !== '' && !in_array($date_input, $dates, true)) {
-    render_error($context, $en ? 'The requested error log date does not exist.' : '指定されたエラーログの日付は存在しません。', 404);
+    admin_error($context, 'error.admin.errorlog_date_not_found', 404);
   }
   $date = $date_input !== '' ? $date_input : ($dates[0] ?? '');
   $type = (string)(filter_input_data('GET', 'log_type') ?? 'all');
   $status_group = (string)(filter_input_data('GET', 'log_status') ?? 'all');
   if (!in_array($status_group, ['all', '4xx', '5xx'], true)
     || ($type !== 'all' && preg_match('/\A[a-z][a-z0-9-]{0,63}\z/D', $type) !== 1)) {
-    render_error($context, $en ? 'Invalid error log filter.' : 'エラーログの絞り込み条件が不正です。', 400);
+    admin_error($context, 'error.admin.errorlog_filter_invalid', 400);
   }
 
   try {
@@ -2605,7 +2648,7 @@ function admin_errorlog(ApplicationContext $context): void {
     $dat['token'] = RequestSecurity::csrfToken();
     echo $template_engine->render(ADMINERRORLOGFILE, $dat);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to load the error log.' : 'エラーログの読み込みに失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.errorlog_load_failed', 500, $e);
   }
 }
 
@@ -2613,13 +2656,12 @@ function admin_errorlog(ApplicationContext $context): void {
 function admin_auditlog(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   require_admin_session($context);
   $dates = AuditLogReader::availableDates(__DIR__ . '/auditlog');
   $date_input = (string)(filter_input_data('GET', 'log_date') ?? '');
   if ($date_input !== '' && !in_array($date_input, $dates, true)) {
-    render_error($context, $en ? 'The requested audit log date does not exist.' : '指定された監査ログの日付は存在しません。', 404);
+    admin_error($context, 'error.admin.auditlog_date_not_found', 404);
   }
   $date = $date_input !== '' ? $date_input : ($dates[0] ?? '');
 
@@ -2640,7 +2682,7 @@ function admin_auditlog(ApplicationContext $context): void {
     $dat['token'] = RequestSecurity::csrfToken();
     echo $template_engine->render(ADMINERRORLOGFILE, $dat);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to load the audit log.' : '監査ログの読み込みに失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.auditlog_load_failed', 500, $e);
   }
 }
 
@@ -2648,7 +2690,6 @@ function admin_auditlog(ApplicationContext $context): void {
 function admin_temporary_images(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   require_admin_session($context);
   $page_input = filter_input_data('GET', 'page');
@@ -2656,7 +2697,7 @@ function admin_temporary_images(ApplicationContext $context): void {
   if ($page_input !== null && $page_input !== '') {
     $validated_page = filter_var($page_input, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($validated_page === false) {
-      render_error($context, $en ? 'Invalid temporary image page number.' : '一時画像一覧のページ番号が不正です。', 400);
+      admin_error($context, 'error.admin.temporary_page_invalid', 400);
     }
     $page = (int)$validated_page;
   }
@@ -2667,7 +2708,7 @@ function admin_temporary_images(ApplicationContext $context): void {
     $per_page = Config::int('admin.temporary_images_per_page');
     $total_pages = max(1, (int)ceil($total / $per_page));
     if ($page > $total_pages) {
-      render_error($context, $en ? 'The temporary image page does not exist.' : '指定された一時画像一覧のページはありません。', 404);
+      admin_error($context, 'error.admin.temporary_page_not_found', 404);
     }
     $offset = ($page - 1) * $per_page;
     $temporary_images = array_slice($temporary_images, $offset, $per_page);
@@ -2677,6 +2718,9 @@ function admin_temporary_images(ApplicationContext $context): void {
       $temporary_image['url'] = temporary_image_url($filename);
       $temporary_image['modified'] = date(Config::string('board.date_format'), (int)$temporary_image['modified_at']);
       $temporary_image['size'] = ImageService::formatBytes((int)$temporary_image['related_bytes']);
+      if ($context->translation !== null && $temporary_image['paint_seconds'] > 0) {
+        $temporary_image['paint_time'] = calcPtime($temporary_image['paint_seconds'], $context->translation);
+      }
     }
     unset($temporary_image);
     $dat['admin_temporary_images'] = $temporary_images;
@@ -2686,26 +2730,18 @@ function admin_temporary_images(ApplicationContext $context): void {
     $dat['admin_temporary_images_total_pages'] = $total_pages;
     $dat['admin_temporary_images_range_start'] = $total === 0 ? 0 : $offset + 1;
     $dat['admin_temporary_images_range_end'] = $offset + count($temporary_images);
-    $dat['admin_temporary_images_message'] = isset($_SESSION['admin_temporary_images_message'])
-      ? (string)$_SESSION['admin_temporary_images_message'] : '';
-    unset($_SESSION['admin_temporary_images_message']);
+    $dat['admin_temporary_images_message'] = admin_flash_message($context, 'admin_temporary_images_message');
     $dat['temporary_days'] = Config::int('limits.temporary_days');
     $dat['token'] = RequestSecurity::csrfToken();
     echo $template_engine->render(ADMINTEMPORARYFILE, $dat);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to load temporary images.' : '一時画像の読み込みに失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.temporary_load_failed', 500, $e);
   }
 }
 
 function admin_temporary_images_manage(ApplicationContext $context): void {
-  $en = $context->english;
-
   admin_no_store();
-  try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
-  } catch (RequestSecurityException $e) {
-    render_error($context, $e->getMessage(), $e->getCode() ?: 403);
-  }
+  admin_require_csrf($context);
   require_admin_session($context);
   $operation = (string)filter_input_data('POST', 'operation');
   try {
@@ -2718,24 +2754,22 @@ function admin_temporary_images_manage(ApplicationContext $context): void {
       ApplicationErrorHandler::reportAdminAudit('temporary-images-delete', [
         'files' => $result['files'], 'images' => $result['images'], 'skipped' => $result['skipped'],
       ]);
-      $_SESSION['admin_temporary_images_message'] = $en
-        ? "Deleted {$result['images']} pending image(s) and {$result['files']} file(s)."
-        : "一時画像{$result['images']}件と関連ファイル{$result['files']}件を削除しました。";
+      $_SESSION['admin_temporary_images_message'] = [
+        'error.admin.temporary_deleted', ['images' => $result['images'], 'files' => $result['files']],
+      ];
     } elseif ($operation === 'cleanup_expired') {
       $files = ImageService::cleanupTemporaryFiles(
         Config::string('paths.temporary'), Config::int('limits.temporary_days')
       );
       ApplicationErrorHandler::reportAdminAudit('temporary-images-cleanup', ['files' => $files]);
-      $_SESSION['admin_temporary_images_message'] = $en
-        ? "Deleted {$files} expired temporary file(s)."
-        : "期限切れの一時ファイル{$files}件を削除しました。";
+      $_SESSION['admin_temporary_images_message'] = ['error.admin.temporary_cleaned', ['files' => $files]];
     } else {
       throw new InvalidArgumentException('Invalid temporary image operation.');
     }
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Invalid temporary image operation.' : '一時画像の管理操作が不正です。', 400);
+    admin_error($context, 'error.admin.temporary_operation_invalid', 400);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to manage temporary images.' : '一時画像の管理に失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.temporary_manage_failed', 500, $e);
   }
   redirect(Config::string('site.script_name') . '?mode=admin_temporary_images');
 }
@@ -2752,7 +2786,6 @@ function diary_post_allowed(bool $is_reply): bool {
 function admin_post(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   require_admin_session($context);
   $id = admin_post_id($context);
@@ -2761,7 +2794,10 @@ function admin_post(ApplicationContext $context): void {
     $repository = new BoardRepository();
     $post = $repository->findPost($id);
     if (!$post) {
-      render_error($context, $en ? 'That post does not exist.' : 'そんな記事ないです。', 404);
+      admin_error($context, 'error.admin.post_not_found', 404);
+    }
+    if ($context->translation !== null && $post['psec'] > 0) {
+      $post['utime'] = calcPtime((int)$post['psec'], $context->translation);
     }
 
     $parent = false;
@@ -2790,7 +2826,7 @@ function admin_post(ApplicationContext $context): void {
     $dat['token'] = RequestSecurity::csrfToken();
     echo $template_engine->render(ADMINPOSTFILE, $dat);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to load the post details.' : '投稿詳細の読み込みに失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.post_load_failed', 500, $e);
   }
 }
 
@@ -2803,18 +2839,12 @@ function admin_edit(ApplicationContext $context): void {
 function admin(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
-  admin_no_store();
-  if (!AdminAuth::isAuthenticated(Config::string("admin.password"), Config::int('admin.session_lifetime'))) {
-    render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
-  }
+  require_admin_session($context);
   $dat['path'] = Config::string('paths.images');
   $dat['token'] = RequestSecurity::csrfToken();
-  $dat['message'] = isset($_SESSION['admin_message']) ? (string)$_SESSION['admin_message'] : '';
-  unset($_SESSION['admin_message']);
-  $dat['theme_settings_message'] = isset($_SESSION['theme_settings_message']) ? (string)$_SESSION['theme_settings_message'] : '';
-  unset($_SESSION['theme_settings_message']);
+  $dat['message'] = admin_flash_message($context, 'admin_message');
+  $dat['theme_settings_message'] = admin_flash_message($context, 'theme_settings_message');
 
   $filters = [];
   try {
@@ -2832,7 +2862,7 @@ function admin(ApplicationContext $context): void {
       'isAdministrator' => filter_input_data('GET', 'isAdministrator') ?: 'all',
     ]);
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Invalid administration search criteria.' : '管理画面の検索条件が不正です。', 400);
+    admin_error($context, 'error.admin.search_invalid', 400);
   }
   $dat['admin_filters'] = $filters;
   $filter_query = AdminPostFilter::query($filters);
@@ -2844,7 +2874,7 @@ function admin(ApplicationContext $context): void {
   if ($page_input !== null && $page_input !== '') {
     $validated_page = filter_var($page_input, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($validated_page === false) {
-      render_error($context, $en ? 'Invalid administration page number.' : '管理画面のページ番号が不正です。', 400);
+      admin_error($context, 'error.admin.page_invalid', 400);
     }
     $page = (int)$validated_page;
   }
@@ -2868,7 +2898,7 @@ function admin(ApplicationContext $context): void {
     $total_threads = $repository->countAdminThreads($filters);
     $total_pages = max(1, (int)ceil($total_threads / $per_page));
     if ($page > $total_pages) {
-      render_error($context, $en ? 'The administration page does not exist.' : '指定された管理画面のページはありません。', 404);
+      admin_error($context, 'error.admin.page_not_found', 404);
     }
     $offset = ($page - 1) * $per_page;
 
@@ -2896,7 +2926,7 @@ function admin(ApplicationContext $context): void {
     $dat['admin_page_posts'] = count($oya) + array_sum(array_map('count', $ko));
     echo $template_engine->render(ADMINFILE, $dat);
   } catch (Throwable $e) {
-    render_error($context, $en ? 'Failed to load the administration screen.' : '管理画面の読み込みに失敗しました。', 500, $e);
+    admin_error($context, 'error.admin.page_load_failed', 500, $e);
   }
 }
 
@@ -3041,7 +3071,9 @@ function board_internal_error(string $id, ?BoardTranslation $translation, bool $
     : $translation->message('error.internal', ['id' => $id, 'date' => substr($id, 0, 8)]);
 }
 
-function render_error(ApplicationContext $context, string $mes, int $status = 400, ?Throwable $cause = null): void {
+function render_error(
+  ApplicationContext $context, string $mes, int $status = 400, ?Throwable $cause = null, ?string $diagnostic = null
+): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
   $en = $context->english;
@@ -3051,7 +3083,7 @@ function render_error(ApplicationContext $context, string $mes, int $status = 40
   }
   if ($status < 400 || $status > 599) $status = 500;
   // 4xxも含め、利用者へエラー画面を返すすべての異常を記録する。
-  $error_id = ApplicationErrorHandler::reportHttpError($status, strip_tags($mes), $cause);
+  $error_id = ApplicationErrorHandler::reportHttpError($status, strip_tags($diagnostic ?? $mes), $cause);
   if ($status >= 500) {
     $mes = ApplicationErrorHandler::debugEnabled()
       ? ApplicationErrorHandler::debugHtml($error_id, $mes, $cause)
