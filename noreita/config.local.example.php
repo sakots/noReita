@@ -25,6 +25,9 @@ return [
     // 掲示板からホームへ戻るリンク先です。
     'home_url' => 'https://www.example.com/',
 
+    // 表示言語の既定値です。ja、en、zh-Hans（簡体字）、zh-Hant（繁体字）から選びます。
+    'default_locale' => 'en',
+
     // 投稿日時の基準となるタイムゾーンです。
     'timezone' => 'Asia/Tokyo',
 

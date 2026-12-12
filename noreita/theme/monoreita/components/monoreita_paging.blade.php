@@ -1,9 +1,9 @@
 @section('paging')
 <p>
   @if ($back === 0)
-  <span class="se">[START]</span>
+  <span class="se">[{{ $ui['page_start'] }}]</span>
   @else
-  <span class="se">&lt;&lt;<a href="{{$self}}?page={{$back}}">[BACK]</a></span>
+  <span class="se">&lt;&lt;<a href="{{$self}}?page={{$back}}">[{{ $ui['page_back'] }}]</a></span>
   @endif
   @foreach ($paging as $pp)
   @if ($pp['p'] == $nowpage)
@@ -13,9 +13,9 @@
   @endif
   @endforeach
   @if ($next == ($max_page + 1))
-  <span class="se">[END]</span>
+  <span class="se">[{{ $ui['page_end'] }}]</span>
   @else
-  <span class="se"><a href="{{$self}}?page={{$next}}">[NEXT]</a>&gt;&gt;</span>
+  <span class="se"><a href="{{$self}}?page={{$next}}">[{{ $ui['page_next'] }}]</a>&gt;&gt;</span>
   @endif
 </p>
 @show

@@ -2,19 +2,19 @@
 <form action="{{ self }}?mode=reply" method="post" class="postform" enctype="multipart/form-data">
   <table>
     <tr>
-      <td>name {% if use_name %} * {% endif %}</td>
+      <td>{{ ui.name }} {% if use_name %} * {% endif %}</td>
       <td><input type="text" name="name" size="18" value="{{ name_cookie }}" autocomplete="off" {% if use_name %} required {% endif %} maxlength="{{ max_name }}" data-trip-preview-input><output data-trip-preview hidden aria-live="polite"></output></td>
     </tr>
     <tr>
-      <td>mail</td>
+      <td>{{ ui.mail }}</td>
       <td><input type="text" name="mail" size="18" value="{{ email_cookie }}" autocomplete="off" maxlength="{{ max_email }}" data-trip-preview-input><output data-trip-preview hidden aria-live="polite"></output></td>
     </tr>
     <tr>
-      <td>URL</td>
+      <td>{{ ui.url }}</td>
       <td><input type="text" name="url" size="18" value="{{ url_cookie }}" autocomplete="off" maxlength="{{ max_url }}"></td>
     </tr>
     <tr>
-      <td>subject {% if use_sub %} * {% endif %}</td>
+      <td>{{ ui.subject }} {% if use_sub %} * {% endif %}</td>
       <td>
         {% if use_resub %}
           <input type="text" name="sub" size="18" value="Re:{{ bbsline['sub'] }}" autocomplete="off" {% if use_sub %} required {% endif %} maxlength="{{ max_sub }}">
@@ -38,59 +38,59 @@
       </td>
     </tr>
     <tr>
-      <td>comment * </td>
+      <td>{{ ui.comment }} * </td>
       <td>
         <textarea name="com" rows="5" cols="48" id="p_input_com" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};"></textarea required maxlength="{{ max_com }}">
       </td>
     </tr>
     <tr data-image-alt-row hidden>
-      <td><label for="image_alt_reply_{{ resno }}">画像の説明</label></td>
-      <td><input type="text" name="image_alt" id="image_alt_reply_{{ resno }}" size="48" maxlength="500" aria-describedby="image_alt_reply_help_{{ resno }}" data-image-alt-input disabled> <small id="image_alt_reply_help_{{ resno }}">画像の内容を説明できます。</small></td>
+      <td><label for="image_alt_reply_{{ resno }}">{{ ui.image_alt }}</label></td>
+      <td><input type="text" name="image_alt" id="image_alt_reply_{{ resno }}" size="48" maxlength="500" aria-describedby="image_alt_reply_help_{{ resno }}" data-image-alt-input disabled> <small id="image_alt_reply_help_{{ resno }}">{{ ui.reply_alt_help }}</small></td>
     </tr>
     {% if use_image_upload %}
     <tr>
-      <td>画像</td>
-      <td><input type="file" name="image_upload" accept="{{ upload_accept }}" data-image-upload-file> <button class="button" type="button" data-image-upload-cancel disabled>選択を取り消す</button>（{{ upload_format_label }}、{{ upload_max_kb }}KBまで）<small>保存時: {{ upload_resize_label }}、{{ upload_output_format }}形式</small><small>アニメーション画像は最初のフレームだけを静止画として保存します。</small></td>
+      <td>{{ ui.image }}</td>
+      <td><input type="file" name="image_upload" accept="{{ upload_accept }}" data-image-upload-file> <button class="button" type="button" data-image-upload-cancel disabled>{{ ui.clear_selection }}</button>{{ (ui.image_size)|replace({'{format}': upload_format_label, '{size}': upload_max_kb}) }}<small>{{ (ui.image_save)|replace({'{size}': upload_resize_label, '{format}': upload_output_format}) }}</small><small>{{ ui.still_frame }}</small></td>
     </tr>
     {% endif %}
     {% if use_animation_upload %}
     <tr>
-      <td>動画</td>
+      <td>{{ ui.animation }}</td>
       <td>
         <input type="file" name="animation_upload" accept="{{ animation_upload_accept }}" data-animation-upload-file>
-        <button class="button" type="button" data-animation-upload-cancel disabled>選択を取り消す</button>
-        （{{ animation_upload_format_label }}、{{ animation_upload_max_kb }}KBまで。選択するとプレビューを生成します）
+        <button class="button" type="button" data-animation-upload-cancel disabled>{{ ui.clear_selection }}</button>
+        {{ (ui.animation_size)|replace({'{format}': animation_upload_format_label, '{size}': animation_upload_max_kb}) }}
         <span data-animation-upload-status aria-live="polite"></span>
       </td>
     </tr>
     {% endif %}
     <tr data-post-preview-row hidden>
-      <td>投稿プレビュー</td>
+      <td>{{ ui.post_preview }}</td>
       <td><section data-post-preview><div data-post-preview-content aria-live="polite"></div><div data-image-upload-preview aria-live="polite"></div><div data-animation-upload-preview aria-live="polite"></div></section></td>
     </tr>
     {% if use_nsfw %}
     <tr>
       <td>NSFW</td>
-      <td><input type="checkbox" name="nsfw" value="1" id="nsfw_reply_button_{{ resno }}"><label for="nsfw_reply_button_{{ resno }}">（画像をNSFWとして投稿できます。）</label></td>
+      <td><input type="checkbox" name="nsfw" value="1" id="nsfw_reply_button_{{ resno }}"><label for="nsfw_reply_button_{{ resno }}">{{ ui.reply_nsfw }}</label></td>
     </tr>
     {% else %}
     <input type="hidden" name="nsfw" value="0">
     {% endif %}
     <tr>
-      <td>pass</td>
+      <td>{{ ui.password }}</td>
       <td>
         <input type="password" name="pwd" size="8" value="{{ pwd_cookie }}" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};">
-        (記事の編集削除用。英数字で)
+        {{ ui.password_help }}
       </td>
     </tr>
     <tr>
-      <td><input type="submit" id="submit" name="send" value="書き込む"></td>
+      <td><input type="submit" id="submit" name="send" value="{{ ui.post }}"></td>
       <td>
-        (PCならCtrl + Enterでも書き込めます)
+        {{ ui.keyboard_submit }}
       </td>
     </tr>
   </table>
 </form>
 {% else %}
-<p>返信は管理者のみ投稿できます。</p>
+<p>{{ ui.admin_only_reply }}</p>
 {% endif %}

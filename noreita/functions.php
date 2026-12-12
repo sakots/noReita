@@ -55,14 +55,21 @@ function is_ngword(array $ngwords, $strs): bool {
 }
 
 // 描画時間を計算
-function calcPtime(int $psec): string {
-
-  $D = floor($psec / 86400);
-  $H = floor($psec % 86400 / 3600);
-  $M = floor($psec % 3600 / 60);
+function calcPtime(int $psec, ?BoardTranslation $translation = null): string {
+  $D = (int)floor($psec / 86400);
+  $H = (int)floor($psec % 86400 / 3600);
+  $M = (int)floor($psec % 3600 / 60);
   $S = $psec % 60;
 
-  return ($D ? $D . PTIME_D : '') . ($H ? $H . PTIME_H : '') . ($M ? $M . PTIME_M : '') . ($S ? $S . PTIME_S : '');
+  if ($translation === null) {
+    return ($D ? $D . PTIME_D : '') . ($H ? $H . PTIME_H : '') . ($M ? $M . PTIME_M : '') . ($S ? $S . PTIME_S : '');
+  }
+
+  $parts = [];
+  foreach (['days' => $D, 'hours' => $H, 'minutes' => $M, 'seconds' => $S] as $unit => $count) {
+    if ($count) $parts[] = $translation->message('duration_' . $unit, ['count' => $count]);
+  }
+  return implode($translation->locale === 'en' ? ' ' : '', $parts);
 }
 /**
  * ファイルがあれば削除

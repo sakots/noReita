@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 <head>
   <meta charset="utf-8">
   <title>{{$board_title}}</title>
@@ -17,16 +17,17 @@
     <h1><a href="{{$self}}">{{$board_title}}</a></h1>
     <div>
       <section>
-        <a href="{{$home}}" target="_top">[ホーム]</a>
+        <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
         @include('components.monoreita_adminSession')
       </section>
     </div>
+    @include('components.monoreita_localePicker', ['return_page' => $nowpage ?? null])
     <hr>
     <div>
       <section>
         <p class="top menu">
-          <a href="{{$self}}?mode=catalog">[カタログ]</a>
-          <a href="{{$self}}?mode=pictmp">[投稿途中の絵]</a>
+          <a href="{{$self}}?mode=catalog">[{{ $ui['catalog'] }}]</a>
+          <a href="{{$self}}?mode=pictmp">[{{ $ui['pending'] }}]</a>
           <a href="#footer">[↓]</a>
         </p>
       </section>
@@ -74,7 +75,7 @@
   <!-- scripts -->
   <script src="assets/js/sodane.js"></script>
   <script src="assets/js/imageClipboard.js"></script>
-  <script src="trip-preview.js?v={{$trip_preview_version}}" data-endpoint="{{$self}}?mode=trip_preview"></script>
+  <script data-labels="{{ json_encode(array_filter($ui ?? [], static fn ($key) => str_starts_with($key, 'trip_preview_'), ARRAY_FILTER_USE_KEY)) }}" src="trip-preview.js?v={{$trip_preview_version}}" data-endpoint="{{$self}}?mode=trip_preview"></script>
   @include('components.monoreita_togglePaletteVisibility')
   @include('components.monoreita_luminous')
   @include('components.monoreita_snsShare')

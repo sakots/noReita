@@ -1,0 +1,18 @@
+{% if ui_locale is defined %}
+<form class="board-locale-picker" action="{{ self }}" method="post">
+  <input type="hidden" name="mode" value="select_locale">
+  <input type="hidden" name="token" value="{{ ui_locale_token }}">
+  {% for field in ['return_page', 'return_thread', 'return_form'] %}
+    {% set value = {return_page: return_page ?? null, return_thread: return_thread ?? null, return_form: return_form ?? null}[field] %}
+    {% if value is not null %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endif %}
+  {% endfor %}
+  <label>{{ ui.locale }}
+    <select name="locale">
+      {% for code, label in ui_locales %}
+        <option value="{{ code }}" lang="{{ code }}"{% if code == ui_locale %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">{{ ui.apply_locale }}</button>
+</form>
+{% endif %}

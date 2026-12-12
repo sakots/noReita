@@ -16,6 +16,8 @@ if (PHP_VERSION_ID < NOREITA_MIN_PHP_VERSION_ID) {
   exit('PHP ' . NOREITA_MIN_PHP_VERSION . ' or higher is required. Current PHP version: ' . PHP_VERSION);
 }
 
+require_once __DIR__ . '/board_locale.inc.php';
+
 /**
  * 設定、エラー処理、テンプレートに必要な基盤を起動する。
  * HTTPハンドラーへ渡す前に、実行環境の不備を検出する。
@@ -66,17 +68,19 @@ final class ApplicationBootstrap {
     $debug = self::configurationDiagnosticsAllowed($root);
     ApplicationErrorHandler::setDebug($debug);
     $error_id = ApplicationErrorHandler::reportHttpError(500, 'Configuration loading failed.', $error);
-    $english = self::$english;
-    $title = $debug ? 'Configuration error' : ($english ? 'Internal Server Error' : '内部エラー');
-    $body = $debug
+    $translation = $debug ? null : new BoardTranslation(BoardLocale::resolve());
+    $locale = $translation?->locale ?? 'en';
+    $title = $translation?->message('error.internal_title') ?? 'Configuration error';
+    $body = $translation === null
       ? ApplicationErrorHandler::debugMessage($error_id, 'Configuration loading failed.', $error)
-      : ApplicationErrorHandler::publicMessage($error_id, $english);
+      : $translation->message('error.internal', ['id' => $error_id, 'date' => substr($error_id, 0, 8)]);
     if (!headers_sent()) {
       http_response_code(500);
       header('Content-Type: text/html; charset=UTF-8');
+      header('Content-Language: ' . $locale);
       header('Cache-Control: no-store, private');
     }
-    echo '<!doctype html><html lang="' . ($english ? 'en' : 'ja') . '"><meta charset="UTF-8">'
+    echo '<!doctype html><html lang="' . $locale . '"><meta charset="UTF-8">'
       . '<meta name="robots" content="noindex"><title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title>'
       . '<body><h1>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</h1><pre>'
       . htmlspecialchars($body, ENT_QUOTES, 'UTF-8') . '</pre></body></html>';

@@ -272,14 +272,6 @@ $dat['upload_max_width'] = Config::int('limits.image_width');
 $dat['upload_max_height'] = Config::int('limits.image_height');
 $dat['upload_resize_width'] = Config::int('limits.upload_resize_width');
 $dat['upload_resize_height'] = Config::int('limits.upload_resize_height');
-$dat['upload_resize_label'] = $dat['upload_resize_width'] > 0 && $dat['upload_resize_height'] > 0
-  ? '最大' . $dat['upload_resize_width'] . ' × ' . $dat['upload_resize_height'] . 'px'
-  : ($dat['upload_resize_width'] > 0
-    ? '最大幅' . $dat['upload_resize_width'] . 'px'
-    : ($dat['upload_resize_height'] > 0 ? '最大高さ' . $dat['upload_resize_height'] . 'px' : '元の大きさ'));
-$dat['upload_output_format'] = Config::bool('features.upload_webp') && function_exists('imagewebp')
-  ? 'WebP'
-  : '元の画像形式';
 $dat['upload_accept'] = ImageService::uploadAccept();
 $dat['upload_format_label'] = ImageService::uploadFormatLabel();
 $dat['neo_github_api'] = Config::bool('features.neo_github_api');
@@ -360,11 +352,6 @@ if(!$usercode){ //user-codeがなければ発行
 setcookie("usercode", $usercode, time()+(86400*365),"","",$https_only,true); //1年間
 $_SESSION['usercode'] = $usercode;
 
-$application_context = new ApplicationContext(
-  $en, $template_engine, $dat, $usercode, $req_method, $theme_directory
-);
-//var_dump($_GET);
-
 /*-----------mode-------------*/
 
 $mode = (string)filter_input_data('POST','mode');
@@ -377,6 +364,27 @@ if ($mode === '' && $shared_resno !== false && $shared_resno !== null) {
   $mode = 'res';
 }
 
+$bundled_theme = in_array($theme_runtime['base_id'], ['eda', 'monoreita'], true);
+$localized_theme = $bundled_theme
+  && !in_array('react', array_column($theme_runtime['stylesheet_themes'], 'id'), true);
+$translation = null;
+if ($localized_theme && in_array($mode, [
+  '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'select_locale', 'paint', 'animation_upload', 'sodane',
+], true)) {
+  $translation = new BoardTranslation(BoardLocale::resolve(Config::string('site.default_locale')));
+  if ($mode !== 'paint') {
+    header('Cache-Control: private, no-store');
+    header('Content-Language: ' . $translation->locale);
+  }
+  $dat['ui_locale'] = $translation->locale;
+  $dat['ui_locales'] = BoardLocale::LABELS;
+  $dat['ui_locale_token'] = RequestSecurity::csrfToken();
+}
+if ($bundled_theme) $dat['ui'] = ($translation ?? new BoardTranslation('ja'))->ui();
+$application_context = new ApplicationContext(
+  $en, $template_engine, $dat, $usercode, $req_method, $theme_directory, $translation
+);
+
 // Ajaxリクエストかどうかをチェック
 $is_ajax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest';
 
@@ -385,6 +393,8 @@ $is_ajax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTT
 // 正規化済みのmodeを既存のHTTP処理関数へ振り分ける。
 // 状態を変更する各処理でCSRF・認可を確認するため、この分岐には共通の検査を置かない。
 switch ($mode) {
+  case 'select_locale':
+    select_board_locale($application_context); return;
   case 'regist': // スレ立て
     regist($application_context); return;
   case 'reply':
@@ -396,14 +406,16 @@ switch ($mode) {
     return sodane($application_context);
   case 'paint':
     if (!diary_post_allowed((string)filter_input(INPUT_POST, 'resto') !== '')) {
-      render_error($application_context, $en ? 'Only an administrator can create this post.' : 'この投稿は管理者のみ作成できます。', 403);
+      render_error($application_context, $translation?->message('error.admin_only_post')
+        ?? ($en ? 'Only an administrator can create this post.' : 'この投稿は管理者のみ作成できます。'), 403);
     }
     paint_form($application_context, '', filter_input_data('POST','modid',FILTER_VALIDATE_INT)); return;
   case 'piccom':
     paint_com($application_context, ''); return;
   case 'pictmp':
     if (!diary_post_allowed(false)) {
-      render_error($application_context, $en ? 'Only an administrator can create a new post.' : '新規投稿は管理者のみ作成できます。', 403);
+      render_error($application_context, $translation?->message('error.admin_only_thread')
+        ?? ($en ? 'Only an administrator can create a new post.' : '新規投稿は管理者のみ作成できます。'), 403);
     }
     paint_com($application_context, 'tmp'); return;
   case 'anime':
@@ -484,6 +496,48 @@ switch ($mode) {
   default: // 通常表示モード
     def($application_context);
     return;
+}
+
+function select_board_locale(ApplicationContext $context): void {
+  if ($context->translation === null) {
+    http_response_code(404);
+    return;
+  }
+  if ($context->requestMethod !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    return;
+  }
+
+  try {
+    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation);
+  } catch (RequestSecurityException $error) {
+    render_error($context, $error->getMessage(), $error->getCode(), $error);
+    return;
+  }
+
+  $locale = filter_input(INPUT_POST, 'locale');
+  if (BoardLocale::supports($locale)) {
+    setcookie(BoardLocale::COOKIE, $locale, [
+      'expires' => time() + 365 * 86400,
+      'secure' => !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off',
+      'httponly' => true,
+      'samesite' => 'Lax',
+    ]);
+  }
+
+  $thread = filter_input(INPUT_POST, 'return_thread', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  $page = filter_input(INPUT_POST, 'return_page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  $form = filter_input(INPUT_POST, 'return_form');
+  if ($form === '1' || $form === 'pictmp') {
+    $query = $form === 'pictmp' ? '?mode=pictmp' : '?mode=piccom';
+    if ($thread) $query .= '&resto=' . $thread;
+  } elseif ($thread) {
+    $query = '?resno=' . $thread;
+  } else {
+    $query = $page > 1 ? '?page=' . $page : '';
+  }
+  header('Location: ' . Config::string('site.script_name') . $query, true, 303);
 }
 
 /**
@@ -630,7 +684,7 @@ function regist(ApplicationContext $context): void {
   // CSRFトークンをチェック
   if (Config::bool('features.csrf')) {
     try {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
@@ -639,7 +693,7 @@ function regist(ApplicationContext $context): void {
   // 入力は一度だけ取り出し、一時画像やDBに触れる前に検証する。
   $input = PostValidator::inputFromHttp();
   if (!diary_post_allowed($input['resto'] !== '')) {
-    render_error($context, $en ? 'Only an administrator can create this post.' : 'この投稿は管理者のみ作成できます。', 403);
+    render_error($context, board_message($context, 'error.admin_only_post'), 403);
     return;
   }
   $sub = $input['sub'];
@@ -663,21 +717,11 @@ function regist(ApplicationContext $context): void {
     && (!is_array($raw_animation_file)
       || ($raw_animation_file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
   if ($has_uploaded_file && $has_unconverted_animation) {
-    render_error($context,
-      $en
-        ? 'Choose either an image or an animation file.'
-        : '画像と動画は同時に投稿できません。どちらか一方だけを選択してください。',
-      400
-    );
+    render_error($context, board_message($context, 'error.post_choose_image_or_animation'), 400);
     return;
   }
   if ($has_unconverted_animation) {
-    render_error($context,
-      $en
-        ? 'The animation could not be checked. Enable JavaScript, reload the page, and try again.'
-        : '動画を確認できませんでした。JavaScriptを有効にしてページを再読み込みし、もう一度お試しください。',
-      422
-    );
+    render_error($context, board_message($context, 'error.post_animation_unchecked'), 422);
     return;
   }
   $pending_picfile = $_SESSION['pending_picfile'] ?? '';
@@ -701,12 +745,7 @@ function regist(ApplicationContext $context): void {
       $picfile = '';
     } else {
       if ($has_uploaded_file) {
-        render_error($context,
-          $en
-            ? 'Check the option to replace the drawing image with the uploaded image.'
-            : 'お絵かき画像をアップロード画像に差し替えるには、差し替えのチェックを入れてください。',
-          400
-        );
+        render_error($context, board_message($context, 'error.post_confirm_replacement'), 400);
         return;
       }
       $requested_picfile = (string)$picfile;
@@ -751,17 +790,17 @@ function regist(ApplicationContext $context): void {
       $en, $req_method, $host, Config::array("spam.bad_hosts"), $is_administrator,
       (bool)Config::bool('features.require_comment')
     );
-    PostValidator::validate($input, $rules);
+    PostValidator::validate($input, $rules, $context->translation);
   } catch (PostValidationException $e) {
     render_error($context, $e->getMessage(), $e->getCode() ?: 400);
     return;
   }
   if ($has_uploaded_file && !Config::bool('features.image_upload')) {
-    render_error($context, $en ? 'Image uploads are disabled.' : '画像アップロードは無効です。', 403);
+    render_error($context, board_message($context, 'error.post_image_upload_disabled'), 403);
     return;
   }
   if ($has_uploaded_file && $picfile) {
-    render_error($context, $en ? 'Choose either a drawing image or an uploaded image.' : 'お絵かき画像とアップロード画像を同時に投稿することはできません。', 400);
+    render_error($context, board_message($context, 'error.post_choose_image'), 400);
     return;
   }
   //セキュリティ関連ここまで
@@ -773,7 +812,7 @@ function regist(ApplicationContext $context): void {
       $service = new PostService($repository, Config::string('paths.images'));
       if ($has_uploaded_file) {
         if (!is_array($uploaded_file)) {
-          throw new ImageUploadException('Invalid uploaded file.', 400);
+          throw ImageUploadException::rejection('error.image_upload_invalid', 400);
         }
         $uploaded_image = ImageService::storeUploadedImage(
           $uploaded_file, Config::string('paths.images'), Config::int('limits.upload_kb'),
@@ -794,7 +833,7 @@ function regist(ApplicationContext $context): void {
         ]);
       } catch (DuplicatePostException $e) {
         if (is_array($uploaded_image)) ImageService::deleteRelatedFiles(Config::string('paths.images'), $uploaded_image['picfile']);
-        render_error($context, $en ? 'Duplicate post?' : '二重投稿ですか ?', 409);
+        render_error($context, board_message($context, 'error.post_duplicate'), 409);
         return;
       }
 
@@ -836,23 +875,23 @@ function regist(ApplicationContext $context): void {
         setcookie($c_name, $c_cookie, time() + (Config::int('board.cookie_days') * 24 * 3600),"","",$https_only,true);
       }
 
-      $dat['message'] = ($en ? 'Successfully posted.' : '書き込みに成功しました。');
+      $dat['message'] = board_message($context, 'post_success');
     }
   } catch (PostNotFoundException $e) {
     if (is_array($uploaded_image)) ImageService::deleteRelatedFiles(Config::string('paths.images'), $uploaded_image['picfile']);
-    render_error($context, $en ? 'Parent post was not found.' : '返信先の記事が見つかりません。', 404);
+    render_error($context, board_message($context, 'error.post_parent_missing'), 404);
     return;
   } catch (PostReplyExpiredException $e) {
     if (is_array($uploaded_image)) ImageService::deleteRelatedFiles(Config::string('paths.images'), $uploaded_image['picfile']);
-    render_error($context, $en ? 'This thread is too old to reply.' : 'このスレッドは返信期限を過ぎています。', 403);
+    render_error($context, board_message($context, 'error.post_reply_expired'), 403);
     return;
   } catch (ImageUploadException $e) {
     if (is_array($uploaded_image)) ImageService::deleteRelatedFiles(Config::string('paths.images'), $uploaded_image['picfile']);
-    $upload_error = $en
-      ? $e->getMessage()
-      : ($e->getCode() === 415
-        ? 'このサーバーでは、この画像形式を処理できません。'
-        : '画像ファイルを受け付けられませんでした。');
+    $upload_error = match (true) {
+      $context->translation !== null => $e->localizedMessage($context->translation),
+      $en => $e->getMessage(),
+      default => board_message($context, $e->getCode() === 415 ? 'error.image_server_unsupported' : 'error.post_image_rejected'),
+    };
     render_error($context, $upload_error, $e->getCode() ?: 400, $e);
   } catch (Throwable $e) {
     if (is_array($uploaded_image)) ImageService::deleteRelatedFiles(Config::string('paths.images'), $uploaded_image['picfile']);
@@ -890,7 +929,7 @@ function regist(ApplicationContext $context): void {
   $dat['th_id'] = $th_id;
   $dat['will_delete_count'] = max(0, $th_cnt - $th_id);
 
-  ok($context, $en ? 'Successfully posted. Switching screen.' : '書き込みに成功しました。画面を切り替えます。');
+  ok($context, board_message($context, 'post_success_switch'));
 }
 
 function format_public_comment(string $comment, string $collapsed_newlines = "\n\n"): string {
@@ -905,6 +944,18 @@ function format_public_comment(string $comment, string $collapsed_newlines = "\n
   if (Config::bool('features.hashtag')) $comment = hashtag_link($comment);
   $comment = preg_replace('/(\n|\r|\r\n|\n\r){3,}/us', $collapsed_newlines, $comment);
   return quote(tobr($comment));
+}
+
+function prepare_posting_view(ApplicationContext $context): void {
+  $dat =& $context->data;
+  $view = $context->translation ?? new BoardTranslation('ja');
+  $width = $dat['upload_resize_width'];
+  $height = $dat['upload_resize_height'];
+  $resize_key = $width > 0 ? ($height > 0 ? 'resize_both' : 'resize_width')
+    : ($height > 0 ? 'resize_height' : 'resize_original');
+  $dat['upload_resize_label'] = $view->message($resize_key, ['width' => $width, 'height' => $height]);
+  $dat['upload_output_format'] = Config::bool('features.upload_webp') && function_exists('imagewebp')
+    ? 'WebP' : $view->message('format_original');
 }
 
 //通常表示モード
@@ -1000,6 +1051,9 @@ function def(ApplicationContext $context): void {
         //日付をUNIX時間に変換して設定どおりにフォーマット
         $res['created'] = date(Config::string('board.date_format'), strtotime($res['created']));
         $res['modified'] = date(Config::string('board.date_format'), strtotime($res['modified']));
+        if ($dat['display_painttime'] && $context->translation !== null && $res['psec'] > 0) {
+          $res['utime'] = calcPtime((int)$res['psec'], $context->translation);
+        }
         $bbsline['res'][] = $res;
       }
       // http、https以外のURLの場合表示しない
@@ -1010,6 +1064,9 @@ function def(ApplicationContext $context): void {
       $bbsline['past'] = (int)$bbsline['created_timestamp'];
       $bbsline['created'] = date(Config::string('board.date_format'), strtotime($bbsline['created']));
       $bbsline['modified'] = date(Config::string('board.date_format'), strtotime($bbsline['modified']));
+      if ($dat['display_painttime'] && $context->translation !== null && $bbsline['psec'] > 0) {
+        $bbsline['utime'] = calcPtime((int)$bbsline['psec'], $context->translation);
+      }
 
       $bbsline['encoded_t'] = urlencode('['.$bbsline['tid'].']'.$bbsline['sub'].($bbsline['a_name'] ? ' by '.$bbsline['a_name'] : '').' - '.Config::string('site.title'));
       $bbsline['encoded_u'] = urlencode(Config::string('site.base_url').'?resno='.$bbsline['tid']);
@@ -1188,15 +1245,15 @@ function sodane(ApplicationContext $context): void {
   try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
       header('Allow: POST');
-      throw new RequestSecurityException('Only POST is supported.', 405);
+      throw new RequestSecurityException($context->translation?->message('error.post_only_post') ?? 'Only POST is supported.', 405);
     }
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->english);
+    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $context->english);
     if (!is_int($resto) || $resto < 1) {
-      throw new RequestSecurityException('Invalid post number.', 400);
+      throw new RequestSecurityException($context->translation?->message('error.post_number_invalid') ?? 'Invalid post number.', 400);
     }
     $new_sodane = (new BoardRepository())->incrementSodane((int)$resto);
     if ($new_sodane === null) {
-      throw new RequestSecurityException($context->english ? 'Post was not found.' : '記事が見つかりません。', 404);
+      throw new RequestSecurityException(board_message($context, 'error.post_not_found'), 404);
     }
 
     if ($is_ajax) {
@@ -1205,7 +1262,7 @@ function sodane(ApplicationContext $context): void {
       echo json_encode([
         'success' => true,
         'sodane' => $new_sodane,
-        'message' => 'そうだねしました'
+        'message' => ($context->translation ?? new BoardTranslation('ja'))->message('sodane_success')
       ]);
       return;
     }
@@ -1225,7 +1282,7 @@ function sodane(ApplicationContext $context): void {
       header('Content-Type: application/json');
       echo json_encode([
         'success' => false,
-        'error' => ApplicationErrorHandler::publicMessage($error_id, Config::string('site.language') === 'English')
+        'error' => board_internal_error($error_id, $context->translation, Config::string('site.language') === 'English')
       ]);
       return;
     } else {
@@ -1240,6 +1297,7 @@ function sodane(ApplicationContext $context): void {
 
 //レス画面
 function res(ApplicationContext $context): void {
+  prepare_posting_view($context);
   $dat =& $context->data;
   $template_engine = $context->templates;
   $en = $context->english;
@@ -1277,7 +1335,7 @@ function res(ApplicationContext $context): void {
     $thread = $repository->findPublicPost((int)$resno);
     // 返信番号の直接指定でも、親が非表示の記事を本文・OGPへ渡さない。
     if ($thread === false) {
-      render_error($context, $en ? 'Post was not found.' : '記事が見つかりません。', 404);
+      render_error($context, board_message($context, 'error.post_not_found'), 404);
     }
     $posts = $thread ? [$thread] : [];
 
@@ -1296,6 +1354,9 @@ function res(ApplicationContext $context): void {
         $res['com'] = format_public_comment($res['com']);
         $res['created'] = date(Config::string('board.date_format'), strtotime($res['created']));
         $res['modified'] = date(Config::string('board.date_format'), strtotime($res['modified']));
+        if ($dat['display_painttime'] && $context->translation !== null && $res['psec'] > 0) {
+          $res['utime'] = calcPtime((int)$res['psec'], $context->translation);
+        }
         //投稿者名取得
         if (!in_array($res['a_name'], $r_res_name)) { //重複除外
           $r_res_name[] = $res['a_name']; //投稿者名を配列に入れる
@@ -1312,6 +1373,9 @@ function res(ApplicationContext $context): void {
       $bbsline['past'] = (int)$bbsline['created_timestamp'];
       $bbsline['created'] = date(Config::string('board.date_format'), strtotime($bbsline['created']));
       $bbsline['modified'] = date(Config::string('board.date_format'), strtotime($bbsline['modified']));
+      if ($dat['display_painttime'] && $context->translation !== null && $bbsline['psec'] > 0) {
+        $bbsline['utime'] = calcPtime((int)$bbsline['psec'], $context->translation);
+      }
       if (!in_array($bbsline['a_name'], $r_res_name)) {
         $r_res_name[] = $bbsline['a_name'];
       }
@@ -1321,7 +1385,7 @@ function res(ApplicationContext $context): void {
       }
       //名前付きレス用
       $dat['resname_json'] = json_encode(
-        implode(A_NAME_SAN . ' ', $r_res_name),
+        implode(($dat['ui']['author_suffix'] ?? A_NAME_SAN) . ' ', $r_res_name),
         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
       );
 
@@ -1624,6 +1688,7 @@ function open_pch(ApplicationContext $context, string $sp = ""): void {
 
 //お絵かき投稿
 function paint_com(ApplicationContext $context, string $tmpmode): void {
+  prepare_posting_view($context);
   $template_engine = $context->templates;
   $dat =& $context->data;
   $usercode = $context->usercode;
@@ -1681,8 +1746,9 @@ function paint_com(ApplicationContext $context, string $tmpmode): void {
       $modified = filemtime($image_path);
       $date = gmdate("Y/m/d H:i", ($modified === false ? time() : $modified) + 9 * 60 * 60);
       $tool = $temporary_image['tool'];
-      $utime = $temporary_image['paint_time'];
       $psec = $temporary_image['paint_seconds'];
+      $utime = $psec > 0 && $context->translation !== null
+        ? calcPtime($psec, $context->translation) : $temporary_image['paint_time'];
       $temp[] = compact('src', 'src_name', 'date', 'tool', 'utime', 'psec');
     }
     $dat['temp'] = $temp;
@@ -1720,14 +1786,14 @@ function animation_upload(ApplicationContext $context): void {
 
   header('Content-Type: text/plain; charset=UTF-8');
   if (!Config::bool('features.image_upload') || !Config::bool('features.animation')) {
-    render_error($context, $en ? 'Animation uploads are disabled.' : '動画ファイルのアップロードは無効です。', 403);
+    render_error($context, board_message($context, 'error.animation_disabled'), 403);
     return;
   }
   try {
     if (Config::bool('features.csrf')) {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } else {
-      RequestSecurity::assertCurrentSameOriginRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentSameOriginRequest($context->usercode, $context->translation ?? $en);
     }
     PaintSaveRequestGuard::assertWithinLimits(
       $_SERVER,
@@ -1741,19 +1807,16 @@ function animation_upload(ApplicationContext $context): void {
     $resto_value = filter_input_data('POST', 'resto', FILTER_VALIDATE_INT);
     $resto = is_int($resto_value) && $resto_value > 0 ? $resto_value : 0;
     if (!diary_post_allowed($resto > 0)) {
-      throw new ImageUploadException(
-        $en ? 'Only an administrator can create this post.' : 'この投稿は管理者のみ作成できます。',
-        403
-      );
+      throw ImageUploadException::rejection('error.admin_only_post', 403);
     }
     $picture = $_FILES['picture'] ?? null;
     $animation = $_FILES['animation'] ?? null;
     if (!is_array($picture) || !is_array($animation)) {
-      throw new ImageUploadException('Invalid animation upload.', 400);
+      throw ImageUploadException::rejection('error.animation_upload_invalid', 400);
     }
     $extension = strtolower(pathinfo((string)($animation['name'] ?? ''), PATHINFO_EXTENSION));
     if ($extension === 'tgkr' && !Config::bool('features.tegaki')) {
-      throw new ImageUploadException('Tegaki uploads are disabled.', 403);
+      throw ImageUploadException::rejection('error.animation_tegaki_disabled', 403);
     }
     $result = ImageService::storeUploadedAnimation(
       $picture,
@@ -1771,20 +1834,27 @@ function animation_upload(ApplicationContext $context): void {
     $_SESSION['pending_picfile'] = $result['picfile'];
     echo "ok\n" . $result['picfile'] . "\n" . temporary_image_url($result['preview']);
   } catch (RequestSecurityException|PaintSaveCapacityException|ImageUploadException $e) {
-    render_error($context, $en ? $e->getMessage() : animation_upload_error_message($e), $e->getCode() ?: 400, $e);
+    $translation = $context->translation;
+    $message = match (true) {
+      $translation !== null && $e instanceof ImageUploadException => $e->localizedMessage($translation),
+      $translation !== null && $e instanceof RequestSecurityException => $e->getMessage(),
+      ($translation?->locale ?? ($en ? 'en' : 'ja')) === 'en' => $e->getMessage(),
+      default => animation_upload_error_message($context, $e),
+    };
+    render_error($context, $message, $e->getCode() ?: 400, $e);
   } catch (Throwable $e) {
     render_error($context, $en ? 'Animation upload failed.' : '動画ファイルの保存に失敗しました。', 500, $e);
   }
 }
 
-function animation_upload_error_message(Throwable $error): string {
-  return match ($error->getCode()) {
-    403 => '動画ファイルをアップロードできません。設定と投稿権限を確認してください。',
-    413 => '動画または生成画像の容量・寸法が上限を超えています。',
-    415 => '対応していない動画形式です。',
-    422 => '動画ファイルまたは生成画像が不正です。',
-    default => '動画ファイルを受け付けられませんでした。',
-  };
+function animation_upload_error_message(ApplicationContext $context, Throwable $error): string {
+  return board_message($context, match ($error->getCode()) {
+    403 => 'error.animation_forbidden',
+    413 => 'error.animation_too_large',
+    415 => 'error.animation_format',
+    422 => 'error.animation_invalid',
+    default => 'error.animation_rejected',
+  });
 }
 
 /** Serve the PNG/JPEG/GIF/WebP/AVIF preview of a pending drawing after authorization. */
@@ -2961,27 +3031,42 @@ function logdel(ApplicationContext $context): void {
   }
 }
 
+function board_message(ApplicationContext $context, string $key): string {
+  return ($context->translation ?? new BoardTranslation($context->english ? 'en' : 'ja'))->message($key);
+}
+
+function board_internal_error(string $id, ?BoardTranslation $translation, bool $english): string {
+  return $translation === null
+    ? ApplicationErrorHandler::publicMessage($id, $english)
+    : $translation->message('error.internal', ['id' => $id, 'date' => substr($id, 0, 8)]);
+}
+
 function render_error(ApplicationContext $context, string $mes, int $status = 400, ?Throwable $cause = null): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
   $en = $context->english;
+  if ($context->translation !== null && !headers_sent()) {
+    header('Cache-Control: private, no-store');
+    header('Content-Language: ' . $context->translation->locale);
+  }
   if ($status < 400 || $status > 599) $status = 500;
   // 4xxも含め、利用者へエラー画面を返すすべての異常を記録する。
   $error_id = ApplicationErrorHandler::reportHttpError($status, strip_tags($mes), $cause);
   if ($status >= 500) {
     $mes = ApplicationErrorHandler::debugEnabled()
       ? ApplicationErrorHandler::debugHtml($error_id, $mes, $cause)
-      : h(ApplicationErrorHandler::publicMessage($error_id, $en));
+      : h(board_internal_error($error_id, $context->translation, $en));
   }
   http_response_code($status);
-  $dat['errmes'] = $mes;
   $dat['othermode'] = 'err';
   $async_flag = (bool)filter_input(INPUT_POST,'asyncflag',FILTER_VALIDATE_BOOLEAN);
   $http_x_requested_with = (bool)(isset($_SERVER['HTTP_X_REQUESTED_WITH']));
   if($http_x_requested_with || $async_flag){
     die("error\n$mes");
   }
+  if ($status < 500 && $context->translation !== null) $mes = h($mes);
   if (!isset($template_engine)) die($mes);
+  $dat['errmes'] = $mes;
   echo $template_engine->render(OTHERFILE, $dat);
   exit;
 }
@@ -2990,11 +3075,17 @@ function render_bootstrap_error(string $mes, int $status = 400, ?Throwable $caus
   if ($status < 400 || $status > 599) $status = 500;
   $error_id = ApplicationErrorHandler::reportHttpError($status, strip_tags($mes), $cause);
   if ($status >= 500) {
-    $mes = ApplicationErrorHandler::debugEnabled()
-      ? ApplicationErrorHandler::debugMessage($error_id, $mes, $cause)
-      : h(ApplicationErrorHandler::publicMessage($error_id, ApplicationBootstrap::english()));
+    if (ApplicationErrorHandler::debugEnabled()) {
+      $mes = ApplicationErrorHandler::debugMessage($error_id, $mes, $cause);
+    } else {
+      $default = Config::isLoaded() ? Config::string('site.default_locale') : BoardLocale::DEFAULT;
+      $translation = new BoardTranslation(BoardLocale::resolve($default));
+      $mes = board_internal_error($error_id, $translation, ApplicationBootstrap::english());
+      header('Content-Language: ' . $translation->locale);
+    }
   }
   http_response_code($status);
   header('Content-Type: text/plain; charset=UTF-8');
+  header('Cache-Control: no-store, private');
   exit($mes);
 }

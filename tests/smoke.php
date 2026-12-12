@@ -136,6 +136,7 @@ smoke_test('both themes limit animation links to supported tool names', static f
 });
 
 smoke_test('both themes preserve zero image alt and escape descriptions', static function (): bool {
+  $ui = (new BoardTranslation('ja'))->ui();
   $cache = sys_get_temp_dir() . '/noreita_image_alt_' . bin2hex(random_bytes(8));
   mkdir($cache, 0700, true);
   try {
@@ -151,7 +152,7 @@ smoke_test('both themes preserve zero image alt and escape descriptions', static
               'a_name' => '作者', 'sub' => '件名', 'image_alt' => $description];
             $html = $engine->render($theme . '_thread' . $component . 'Picfile', [
               $key => $post, 'display_painttime' => false, 'path' => 'img/', 'self' => 'index.php',
-              'use_continue' => false, 'use_misskey_note' => false,
+              'use_continue' => false, 'use_misskey_note' => false, 'ui' => $ui,
             ]);
             $expected = $description !== '' ? $description : '投稿画像（作者）: 件名';
             if (!str_contains($html, 'alt="' . htmlspecialchars($expected, ENT_QUOTES, 'UTF-8') . '"')) {

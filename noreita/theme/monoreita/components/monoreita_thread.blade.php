@@ -10,11 +10,11 @@
     @if (!empty($bbsline['rflag']))
       <div class="res">
         <p class="limit">
-          レス{{$bbsline['res_d_su']}}件省略。すべて見るには
+          {{ strtr($ui['omitted_before'], ['{count}' => $bbsline['res_d_su']]) }}
           <a href="{{$self}}?mode=res&amp;res={{$bbsline['tid']}}">
-            @if ($elapsed_time === 0 || $nowtime - $bbsline['past'] < $elapsed_time) 返信 @else すべて見る @endif
+            @if ($elapsed_time === 0 || $nowtime - $bbsline['past'] < $elapsed_time) {{ $ui['reply'] }} @else {{ $ui['view_all'] }} @endif
           </a>
-          を押してください。
+          {{ $ui['omitted_after'] }}
         </p>
       </div>
     @endif

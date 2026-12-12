@@ -2,6 +2,8 @@
 (() => {
   'use strict';
 
+  const labels = JSON.parse(document.currentScript?.dataset.labels || '{}');
+
   const urlPattern = /https?:\/\/[^\s<>"']+/gi;
 
   function externalLinks(text) {
@@ -40,7 +42,7 @@
     output.replaceChildren();
     if (text.trim() !== '') {
       const heading = document.createElement('strong');
-      heading.textContent = '本文';
+      heading.textContent = (labels.post_preview_body ?? '本文');
       const body = document.createElement('p');
       body.style.whiteSpace = 'pre-wrap';
       body.textContent = text;
@@ -48,7 +50,7 @@
     }
     if (links.length > 0) {
       const heading = document.createElement('strong');
-      heading.textContent = '外部リンク（投稿後にリンクカードを生成できる場合があります）';
+      heading.textContent = (labels.post_preview_links ?? '外部リンク（投稿後にリンクカードを生成できる場合があります）');
       const list = document.createElement('ul');
       links.forEach((href) => {
         const item = document.createElement('li');
