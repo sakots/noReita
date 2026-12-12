@@ -2806,7 +2806,8 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
   try {
     file_put_contents($directory . DIRECTORY_SEPARATOR . '100.png', 'image');
     $long_agent = str_repeat('A', 4096);
-    file_put_contents($directory . DIRECTORY_SEPARATOR . '100.dat', "127.0.0.1\thost\t{$long_agent}\t.png\tuser-a\treplace-a\t100\t160\t0\tneo");
+    $metadata = "127.0.0.1\thost\t{$long_agent}\t.png\tuser-a\treplace-a\t100\t160\t0\tneo";
+    file_put_contents($directory . DIRECTORY_SEPARATOR . '100.dat', $metadata);
     file_put_contents($directory . DIRECTORY_SEPARATOR . '200.png', 'image');
     file_put_contents($directory . DIRECTORY_SEPARATOR . '200.dat', "127.0.0.2\thost\tagent\t.png\tuser-b\treplace-b\t200\t230\t0\tklecks");
     file_put_contents($directory . DIRECTORY_SEPARATOR . 'orphan.dat', "127.0.0.3\thost\tagent\t.png\tuser-c\treplace-c\t0\t0\t0\tneo");
@@ -2828,13 +2829,16 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
     $entries = ImageService::temporaryImageEntries($directory, 1, $now);
     $entries_by_filename = [];
     foreach ($entries as $entry) $entries_by_filename[$entry['filename']] = $entry;
+    $storage = ImageService::temporaryImageStorage($directory, '100.png');
     $owner_image = ImageService::authorizedTemporaryImage($directory, '100.png', 'user-a', false);
     $other_user_image = ImageService::authorizedTemporaryImage($directory, '100.png', 'user-b', false);
     $admin_image = ImageService::authorizedTemporaryImage($directory, '100.png', '', true);
     $work_file = ImageService::authorizedTemporaryImage($directory, '100.pch', 'user-a', false);
     $deleted = ImageService::deleteTemporaryImages($directory, ['100.png', '../invalid.png']);
     if (count($entries) !== 2 || !isset($entries_by_filename['100.png']) || !$entries_by_filename['100.png']['expired']
-      || $entries_by_filename['100.png']['related_files'] !== 4 || $deleted['images'] !== 1 || $deleted['files'] !== 4
+      || $storage['related_files'] !== 4
+      || $storage['related_bytes'] !== strlen($metadata) + strlen('imageanimationworking data')
+      || $deleted['images'] !== 1 || $deleted['files'] !== 4
       || $deleted['skipped'] !== 0 || is_file($directory . DIRECTORY_SEPARATOR . '100.png')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.dat') || is_file($directory . DIRECTORY_SEPARATOR . '100.pch')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.psd')

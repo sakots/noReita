@@ -2718,10 +2718,12 @@ PHP;
       && str_contains($admin_temporary_page_one_body, 'name="temporary_image[]"')
       && str_contains($admin_temporary_page_one_body, 'mode=temporary_image')
       && str_contains($admin_temporary_page_one_body, '1 / 2 ページ')
+      && str_contains($admin_temporary_page_one_body, '関連 3 ファイル')
       && $admin_temporary_page_two_status === 200
       && str_contains($admin_temporary_page_two_body, $admin_temporary_second_name)
       && !str_contains($admin_temporary_page_two_body, $admin_temporary_name)
       && str_contains($admin_temporary_page_two_body, '2 / 2 ページ')
+      && str_contains($admin_temporary_page_two_body, '関連 2 ファイル')
       && $admin_temporary_invalid_page_status === 400
       && $admin_temporary_missing_page_status === 404
       && $admin_temporary_delete_status === 302
