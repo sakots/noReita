@@ -21,11 +21,12 @@ function api_response(array $payload, int $status = 200): void {
 }
 
 /** Prepare the same storage required by index.php without starting a user session. */
-function initialize_public_api(): void {
+function initialize_public_api(): PDO {
   $initializer = ApplicationInitializer::fromConfig(__DIR__, DB_PDO, DB_FILE);
   $initializer->prepareDirectories();
-  $initializer->migrateDatabase();
+  $database = $initializer->migrateDatabase();
   $initializer->secureDatabaseFile();
+  return $database;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -35,8 +36,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 }
 
 try {
-  initialize_public_api();
-  api_response(PublicApi::dispatch(new BoardRepository(), $_GET));
+  $database = initialize_public_api();
+  api_response(PublicApi::dispatch(new BoardRepository($database), $_GET));
 } catch (PublicApiException $e) {
   api_response(['error' => ['code' => 'invalid_request', 'message' => $e->getMessage()]], $e->status());
 } catch (Throwable $e) {
