@@ -556,6 +556,7 @@ final class ImageService {
         'filename' => (string)$image['filename'],
         'tool' => (string)$image['tool'],
         'resto' => (string)$image['resto'],
+        'paint_seconds' => (int)$image['paint_seconds'],
         'paint_time' => (string)$image['paint_time'],
         'modified_at' => $modified,
         'age_seconds' => $age,

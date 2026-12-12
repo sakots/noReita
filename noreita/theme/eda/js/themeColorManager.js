@@ -128,7 +128,7 @@ input[type=submit], input[name=upfile], button, .button { color: var(--eda-butto
         field.value = values[field.dataset.edaThemeColor] || field.value;
       });
       window.EdaThemeColors.preview(readFields());
-      if (status) status.textContent = `基準配色「${selected}」を読み込みました。保存するとサイトへ反映されます。`;
+      if (status) status.textContent = status.dataset.presetLoaded.replace('{preset}', () => selected);
     }
 
     // Selecting a preset immediately fills the form; the button remains available for keyboard users.

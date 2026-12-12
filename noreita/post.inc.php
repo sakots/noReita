@@ -5,7 +5,11 @@ require_once __DIR__ . '/board_locale.inc.php';
 
 const POST_INC_VER = 20261010;
 
-final class PostValidationException extends DomainException {}
+final class PostValidationException extends DomainException {
+  public function __construct(string $message, int $code, public readonly string $translationKey) {
+    parent::__construct($message, $code);
+  }
+}
 final class PostNotFoundException extends RuntimeException {}
 final class PostAuthorizationException extends RuntimeException {}
 final class DuplicatePostException extends RuntimeException {}
@@ -564,6 +568,6 @@ final class PostValidator {
 
   private static function rejection(bool|BoardTranslation $language, string $key, int $status = 0): PostValidationException {
     $translation = is_bool($language) ? new BoardTranslation($language ? 'en' : 'ja') : $language;
-    return new PostValidationException($translation->message($key), $status);
+    return new PostValidationException($translation->message($key), $status, $key);
   }
 }

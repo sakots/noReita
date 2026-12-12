@@ -4,7 +4,7 @@ require_once dirname(__DIR__) . '/noreita/board_locale.inc.php';
 
 $root = dirname(__DIR__) . '/noreita/lang';
 $failed = false;
-foreach (['ui', 'errors'] as $section) {
+foreach (['ui', 'admin', 'errors'] as $section) {
   $baseline = null;
   foreach (array_keys(BoardLocale::LABELS) as $locale) {
     $catalog = require $root . '/' . $section . '/' . $locale . '.php';

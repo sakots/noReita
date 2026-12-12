@@ -60,6 +60,11 @@ final class BoardTranslation {
     return $this->ui ??= require __DIR__ . '/lang/ui/' . $this->locale . '.php';
   }
 
+  /** @return array<string,string> */
+  public function admin(): array {
+    return require __DIR__ . '/lang/admin/' . $this->locale . '.php';
+  }
+
   /** @param array<string,string|int> $values */
   public function message(string $key, array $values = []): string {
     $catalog = str_starts_with($key, 'error.')

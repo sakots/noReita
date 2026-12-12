@@ -6,6 +6,11 @@ require_once __DIR__ . '/board_locale.inc.php';
 const REQUEST_SECURITY_INC_VER = 20261004;
 
 final class RequestSecurityException extends RuntimeException {
+  public function __construct(
+    string $message = '', int $code = 0, ?Throwable $previous = null, public readonly ?string $translationKey = null
+  ) {
+    parent::__construct($message, $code, $previous);
+  }
 }
 
 /**
@@ -91,7 +96,7 @@ final class RequestSecurity {
 
   private static function rejection(bool|BoardTranslation $language, string $key, int $status = 403): RequestSecurityException {
     $translation = is_bool($language) ? new BoardTranslation($language ? 'en' : 'ja') : $language;
-    return new RequestSecurityException($translation->message($key), $status);
+    return new RequestSecurityException($translation->message($key), $status, translationKey: $key);
   }
 
   /**

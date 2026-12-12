@@ -20,6 +20,9 @@
       <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
       @include('components.monoreita_adminSession')
     </div>
+    @if (isset($ui_admin_return))
+      @include('components.monoreita_localePicker')
+    @endif
     <hr>
     <section>
       <p class="menu">
