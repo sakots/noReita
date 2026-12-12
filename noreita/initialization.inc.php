@@ -88,11 +88,12 @@ HTACCESS;
     foreach (self::securityHeaders() as $header) header($header);
   }
 
-  public function migrateDatabase(): void {
+  public function migrateDatabase(): PDO {
     $previous_umask = umask(0077);
     try {
       $database = Database::connect($this->database_dsn);
       (new DatabaseMigrator($database, $this->database_file, $this->backup_dir))->migrate();
+      return $database;
     } finally {
       umask($previous_umask);
     }

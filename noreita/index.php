@@ -551,10 +551,10 @@ function init(): void {
   $initializer->sendSecurityHeaders();
   try {
     $initializer->prepareDirectories();
-    $initializer->migrateDatabase();
+    $database = $initializer->migrateDatabase();
     $initializer->secureDatabaseFile();
     $recovery = (new PostService(
-      new BoardRepository(), __DIR__ . '/' . Config::string('paths.images'), Config::int('limits.paint_default_width'), Config::int('permissions.public_file'),
+      new BoardRepository($database), __DIR__ . '/' . Config::string('paths.images'), Config::int('limits.paint_default_width'), Config::int('permissions.public_file'),
       __DIR__ . '/backup/delete-staging', __DIR__ . '/backup/delete-quarantine',
       Config::int('maintenance.delete_quarantine_days')
     ))->recoverInterruptedDeletions();
