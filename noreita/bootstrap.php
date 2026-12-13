@@ -6,7 +6,7 @@ require_once __DIR__ . '/request_info.inc.php';
 
 const NOREITA_MIN_PHP_VERSION = '8.2.0';
 const NOREITA_MIN_PHP_VERSION_ID = 80200;
-const NOREITA_VERSION = '4.14.10';
+const NOREITA_VERSION = '4.14.11';
 
 if (PHP_VERSION_ID < NOREITA_MIN_PHP_VERSION_ID) {
   if (!headers_sent()) {
@@ -45,7 +45,7 @@ final class ApplicationBootstrap {
       Config::load($root);
     } catch (Throwable $e) {
       if ($e instanceof ConfigException) throw $e;
-      throw new ConfigException('Configuration could not be loaded.', previous: $e);
+      throw new ConfigException('Configuration could not be loaded.', null, [], $e);
     }
     $debug_ip = RequestInfo::clientIp();
     $debug_enabled = Config::bool('debug.enabled') && $debug_ip !== ''
