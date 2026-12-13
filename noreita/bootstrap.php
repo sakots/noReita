@@ -45,7 +45,7 @@ final class ApplicationBootstrap {
       Config::load($root);
     } catch (Throwable $e) {
       if ($e instanceof ConfigException) throw $e;
-      throw new ConfigException('Configuration could not be loaded.', previous: $e);
+      throw new ConfigException('Configuration could not be loaded.', null, [], $e);
     }
     $debug_ip = RequestInfo::clientIp();
     $debug_enabled = Config::bool('debug.enabled') && $debug_ip !== ''
