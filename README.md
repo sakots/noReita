@@ -1,5 +1,7 @@
 # noReita
 
+[English](docs/guide.en.md) · [简体中文](docs/guide.zh-Hans.md) · [繁體中文](docs/guide.zh-Hant.md)
+
 ![php](https://img.shields.io/badge/php-%3E%3D8.2-green.svg)
 
 ![Last commit](https://img.shields.io/github/last-commit/sakots/noReita)
