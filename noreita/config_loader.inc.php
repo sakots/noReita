@@ -7,8 +7,9 @@ final class ConfigException extends RuntimeException {
     string $message,
     public readonly ?string $translationKey = null,
     public readonly array $translationValues = [],
+    ?Throwable $previous = null,
   ) {
-    parent::__construct($message);
+    parent::__construct($message, 0, $previous);
   }
 }
 

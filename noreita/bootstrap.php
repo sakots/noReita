@@ -41,11 +41,11 @@ final class ApplicationBootstrap {
     ApplicationErrorHandler::install($root . '/errorlog', $root . '/auditlog');
 
     try {
-    // config.local.phpは既定設定へ検証付きで重ね、運用環境ごとの差分だけを許可する。
-    Config::load($root);
+      // config.local.phpは既定設定へ検証付きで重ね、運用環境ごとの差分だけを許可する。
+      Config::load($root);
     } catch (Throwable $e) {
       if ($e instanceof ConfigException) throw $e;
-      throw new ConfigException('Configuration could not be loaded.', 0, $e);
+      throw new ConfigException('Configuration could not be loaded.', previous: $e);
     }
     $debug_ip = RequestInfo::clientIp();
     $debug_enabled = Config::bool('debug.enabled') && $debug_ip !== ''
