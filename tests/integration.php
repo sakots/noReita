@@ -656,6 +656,15 @@ PHP;
   if (file_put_contents($webroot . '/debug.local.php', $diagnostic_config) === false) {
     throw new RuntimeException('Could not restore diagnostic configuration.');
   }
+  if (file_put_contents($webroot . '/config.local.php', "<?php\nthrow new RuntimeException('private-config-probe');\n") === false) {
+    throw new RuntimeException('Could not create throwing configuration.');
+  }
+  integration_test('unexpected configuration failures use the safe configuration error page', static function () use ($base_url, $cookie_jar): bool {
+    [$status, $body] = http_request($base_url, $cookie_jar, accept_language: 'en');
+    return $status === 500 && str_contains($body, '<h1>Internal Server Error</h1>')
+      && str_contains($body, '<meta name="robots" content="noindex">')
+      && !str_contains($body, 'private-config-probe');
+  });
   if (file_put_contents($webroot . '/config.local.php', $config_local) === false) {
     throw new RuntimeException('Could not restore integration configuration.');
   }
