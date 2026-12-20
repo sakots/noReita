@@ -164,29 +164,6 @@ const THEME_TEMPLATE_ENGINE = 'twig';
 
 再配布等自由にしていただいて構いません。ただの文字列なので著作権の主張はしませんが、書くのにそれなりの苦労はしましたので、再配布の際はどこかに私の名前を書いていただければと思います。
 
-## 同梱していないパレットについて
-
-[こちらで「やこうさんパレット」が配布されています](https://github.com/satopian/potiboard_plugin)
-
-使用する場合は、`config.local.php`で`drawing.palettes`を上書きします。
-
-```php
-<?php
-return [
-  'drawing' => [
-    'palettes' => [
-      ['標準', 'palette.txt'],
-      ['PCCS_HSL', 'p_PCCS.txt'],
-      ['マンセルHV/C', 'p_munsellHVC.txt'],
-      ['マンセルV2', 'p_munsell_V2_.txt'],
-      ['やこうさん', 'palettes.dat'],
-    ],
-  ],
-];
-```
-
-などと加えてください。
-
 ## pre.sh
 
 `pre.sh`は、ローカルのPHPサーバーでテストするためのサンプルです。
