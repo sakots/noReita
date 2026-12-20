@@ -86,7 +86,7 @@ git diff --check
   - `noreita/index.php` の `REITA_VER`
   - `noreita/bootstrap.php` の `NOREITA_VERSION`
   - `README.md` と `changelog.md` の履歴
-- テーマ側の互換性要件を変更した場合は、各テーマの `theme_manifest.php` と`theme_conf.php` も確認する。
+- テーマ側の互換性要件を変更した場合は、各テーマの `theme_manifest.php` と`theme_conf.php` も確認する。テーマのlot番号(`THEME_VER`)もYYMMDD.xに更新すること。
 
 ## 公開
 
