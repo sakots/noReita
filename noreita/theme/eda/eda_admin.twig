@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <title>{{ board_title }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>window.EDA_THEME_COLOR_PRESETS = {{ theme_color_presets_json|raw }};</script>
   {% include 'components/eda_headCss.twig' %}
   <link rel="stylesheet" href="theme/{{ theme_dir }}/css/eda_admin.css?v={{ tver }}">
   {% include 'components/eda_customCss.twig' %}

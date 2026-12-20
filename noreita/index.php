@@ -300,19 +300,6 @@ $dat['use_misskey_note'] = Config::bool('features.misskey_note');
 //初期設定
 init();
 
-$dat['theme_settings'] = [];
-$dat['theme_settings_json'] = '{}';
-try {
-  $theme_settings = theme_settings_provider($theme_directory);
-  if ($theme_settings !== null) {
-    $template_data = $theme_settings->templateData();
-    if (!is_array($template_data)) throw new RuntimeException('Theme settings template data is invalid.');
-    $dat = array_merge($dat, $template_data);
-  }
-} catch (Throwable $e) {
-  render_bootstrap_error($en ? 'Theme settings initialization failed.' : 'テーマ設定の初期化に失敗しました。', 500, $e);
-}
-
 del_temp();
 
 ExternalImageService::cleanupThumbnails(__DIR__ . '/thumbnail/', Config::int('limits.external_thumbnail_days'));
@@ -374,6 +361,19 @@ $mode = $mode ?: (string)filter_input_data('GET','mode');
 $shared_resno = filter_input_data('GET', 'resno', FILTER_VALIDATE_INT);
 if ($mode === '' && $shared_resno !== false && $shared_resno !== null) {
   $mode = 'res';
+}
+
+$dat['theme_settings'] = [];
+$dat['theme_settings_json'] = '{}';
+try {
+  $theme_settings = theme_settings_provider($theme_directory);
+  if ($theme_settings !== null) {
+    $template_data = $theme_settings->templateData($mode === 'admin' && $dat['admin_authenticated']);
+    if (!is_array($template_data)) throw new RuntimeException('Theme settings template data is invalid.');
+    $dat = array_merge($dat, $template_data);
+  }
+} catch (Throwable $e) {
+  render_bootstrap_error($en ? 'Theme settings initialization failed.' : 'テーマ設定の初期化に失敗しました。', 500, $e);
 }
 
 $bundled_theme = in_array($theme_runtime['base_id'], ['eda', 'monoreita'], true);
@@ -2467,7 +2467,7 @@ function admin_manage(ApplicationContext $context, ?string $forced_operation = n
   redirect(Config::string('site.script_name') . '?mode=admin');
 }
 
-/** @return object|null Theme providers implement templateData(), save(array), and reset(). */
+/** @return object|null Theme providers implement templateData() (optionally accepting an admin-page flag), save(array), and reset(). */
 function theme_settings_provider(string $theme_directory): ?object {
   if (!defined('THEME_SETTINGS_CLASS')) return null;
   $class = constant('THEME_SETTINGS_CLASS');
