@@ -443,9 +443,12 @@ final class BoardRepository {
   }
 
   public function markOldThreads(int $count): void {
-    $statement = $this->db->prepare("UPDATE board_log SET shd = CASE
-      WHEN tid IN (SELECT tid FROM board_log WHERE thread=1 ORDER BY tid ASC LIMIT ?) THEN '1'
-      ELSE '0' END WHERE thread=1");
+    $warning = "CASE WHEN tid IN (SELECT tid FROM oldest) THEN '1' ELSE '0' END";
+    $statement = $this->db->prepare(
+      "WITH oldest AS (SELECT tid FROM board_log WHERE thread = 1 ORDER BY tid LIMIT ?)
+      UPDATE board_log SET shd = {$warning}
+      WHERE thread = 1 AND shd IS NOT ({$warning})"
+    );
     $statement->bindValue(1, max(0, $count), PDO::PARAM_INT);
     $statement->execute();
   }

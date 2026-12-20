@@ -2248,12 +2248,15 @@ smoke_test('reply previews count only public replies and return the ordered tail
 smoke_test('old thread warnings are recalculated instead of accumulating', static function (): bool {
   $db = new PDO('sqlite::memory:');
   $db->exec('CREATE TABLE board_log (tid INTEGER PRIMARY KEY, thread INTEGER, shd TEXT)');
-  $db->exec("INSERT INTO board_log VALUES (1,1,'0'),(2,0,'0'),(3,1,'0'),(4,1,'0')");
+  $db->exec("INSERT INTO board_log VALUES (1,1,'0'),(2,0,NULL),(3,1,'0'),(4,1,NULL)");
   $repository = new BoardRepository($db);
-  foreach ([[1, [1]], [1, [1]], [2, [1, 3]], [1, [1]], [0, []], [9, [1, 3, 4]], [-1, []]] as [$count, $expected]) {
+  foreach ([
+    [1, [1], 2], [1, [1], 0], [2, [1, 3], 1], [1, [1], 1], [0, [], 1], [9, [1, 3, 4], 3], [-1, [], 3],
+  ] as [$count, $expected, $expected_writes]) {
     $repository->markOldThreads($count);
+    $writes = (int)$db->query('SELECT changes()')->fetchColumn();
     $actual = array_map('intval', $db->query("SELECT tid FROM board_log WHERE shd='1' ORDER BY tid")->fetchAll(PDO::FETCH_COLUMN));
-    if ($actual !== $expected) return false;
+    if ($actual !== $expected || $writes !== $expected_writes) return false;
   }
   return true;
 });
