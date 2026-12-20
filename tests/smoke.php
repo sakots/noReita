@@ -2223,6 +2223,28 @@ foreach (['stale', 'missing', 'invalid'] as $case) {
   });
 }
 
+smoke_test('reply previews count only public replies and return the ordered tail for each parent', static function (): bool {
+  $db = new PDO('sqlite::memory:');
+  (new DatabaseMigrator($db, ':memory:', sys_get_temp_dir()))->migrate();
+  $db->exec("INSERT INTO board_log (tid, thread, parent, comid, invz) VALUES
+    (1, 1, NULL, NULL, 0), (2, 1, NULL, NULL, 0), (3, 1, NULL, NULL, 1),
+    (4, 1, NULL, NULL, 0), (5, 1, NULL, NULL, 0),
+    (10, 0, 1, 3, 0), (11, 0, 1, 1, 0), (12, 0, 1, 2, 0),
+    (13, 0, 1, 4, 1), (14, 0, 2, 1, 0), (15, 0, 3, 1, 0),
+    (16, 0, 5, 1, 0), (17, 0, 1, 3, 0)");
+  $repository = new BoardRepository($db);
+  $parents = [1, 2, 3, 4];
+  $preview = $repository->listReplyPreviews($parents, 2);
+  return array_keys($preview) === [1, 2]
+    && $preview[1]['total'] === 4 && array_column($preview[1]['replies'], 'tid') === [10, 17]
+    && $preview[2]['total'] === 1 && array_column($preview[2]['replies'], 'tid') === [14]
+    && $repository->listReplyPreviews($parents, 0) === [
+      1 => ['total' => 4, 'replies' => []],
+      2 => ['total' => 1, 'replies' => []],
+    ]
+    && $repository->listReplyPreviews([], 2) === [];
+});
+
 smoke_test('old thread warnings are recalculated instead of accumulating', static function (): bool {
   $db = new PDO('sqlite::memory:');
   $db->exec('CREATE TABLE board_log (tid INTEGER PRIMARY KEY, thread INTEGER, shd TEXT)');

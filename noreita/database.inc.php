@@ -310,6 +310,47 @@ final class BoardRepository {
     return $statement->fetchAll(PDO::FETCH_ASSOC);
   }
 
+  /**
+   * @param list<int> $parents
+   * @return array<int,array{total:int,replies:list<array<string,mixed>>}>
+   */
+  public function listReplyPreviews(array $parents, int $limit): array {
+    if ($parents === []) return [];
+    // Only integers from the current page are interpolated, so page size is not limited by SQLite bind slots.
+    $ids = implode(',', array_map('intval', $parents));
+    $visibility = $this->publicVisibilityCondition();
+    $condition = "parent IN ({$ids}) AND thread = 0 AND {$visibility}";
+    $previews = [];
+
+    if ($limit === 0) {
+      $statement = $this->db->query("SELECT parent, COUNT(*) AS total FROM board_log WHERE {$condition} GROUP BY parent");
+      while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        $previews[(int)$row['parent']] = ['total' => (int)$row['total'], 'replies' => []];
+      }
+      return $previews;
+    }
+
+    // Rank only IDs and ordering fields; retrieve full rows only for replies that will be shown.
+    $statement = $this->db->prepare(
+      "WITH ranked AS (
+        SELECT tid, parent, COUNT(*) OVER (PARTITION BY parent) AS reply_total,
+          ROW_NUMBER() OVER (PARTITION BY parent ORDER BY comid DESC, tid DESC) AS reply_rank
+        FROM board_log WHERE {$condition}
+      )
+      SELECT reply.*, ranked.reply_total FROM ranked JOIN board_log reply ON reply.tid = ranked.tid
+      WHERE ranked.reply_rank <= :limit ORDER BY ranked.parent, ranked.reply_rank DESC"
+    );
+    $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $statement->execute();
+    while ($reply = $statement->fetch(PDO::FETCH_ASSOC)) {
+      $parent = (int)$reply['parent'];
+      $previews[$parent] ??= ['total' => (int)$reply['reply_total'], 'replies' => []];
+      unset($reply['reply_total']);
+      $previews[$parent]['replies'][] = $reply;
+    }
+    return $previews;
+  }
+
   public function findRepliesForAdmin(int $parent): array {
     $statement = $this->db->prepare('SELECT * FROM board_log WHERE parent = ? ORDER BY comid ASC');
     $statement->execute([$parent]);

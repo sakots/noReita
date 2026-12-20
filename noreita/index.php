@@ -1050,18 +1050,13 @@ function def(ApplicationContext $context): void {
   try {
     $posts = $repository->listThreads($start, $page_def);
     $replies_shown = Config::int('board.replies_shown');
+    $reply_previews = $repository->listReplyPreviews(array_column($posts, 'tid'), $replies_shown);
 
-    $i = 0;
-    while ($i < Config::int('board.page_size')) {
-      $bbsline = $posts[$i] ?? false;
-      if (empty($bbsline)) {
-        break;
-      } //スレがなくなったら抜ける
+    foreach ($posts as $i => $bbsline) {
       $bbsline['thumb'] = $bbsline['thumbnail'] ?? '';
       $bbsline['thumb_avif'] = '';
-      $oya_id = $bbsline["tid"]; //スレのid(親番号)を取得
-      $posts_i = $repository->findReplies((int)$oya_id);
-      $reply_count = count($posts_i);
+      $preview = $reply_previews[(int)$bbsline['tid']] ?? ['total' => 0, 'replies' => []];
+      $reply_count = $preview['total'];
       $bbsline['res_num'] = $reply_count;
       $bbsline['res_d_su'] = max(0, $reply_count - $replies_shown);
       $bbsline['rflag'] = $bbsline['res_d_su'] > 0;
@@ -1071,11 +1066,10 @@ function def(ApplicationContext $context): void {
       if ($_pchext === 'chi' || $_pchext === '' || ($bbsline['ctype'] ?? '') === 'img') {
         $bbsline['pchfile'] = '';
       }
-      for ($j = $bbsline['res_d_su']; $j < $reply_count; $j++) {
-        $res = $posts_i[$j];
+      foreach ($preview['replies'] as $j => $res) {
         $res['thumb'] = $res['thumbnail'] ?? '';
         $res['thumb_avif'] = '';
-        $res['resno'] = ($j + 1); //レス番号
+        $res['resno'] = $bbsline['res_d_su'] + $j + 1;
         // http、https以外のURLの場合表示しない
         if (!filter_var($res['a_url'], FILTER_VALIDATE_URL) || !preg_match('|^https?://.*$|', $res['a_url'])) {
           $res['a_url'] = "";
@@ -1108,7 +1102,6 @@ function def(ApplicationContext $context): void {
       $bbsline['will_delete'] = ($bbsline['shd'] === '1');
 
       $dat['oya'][$i] = $bbsline;
-      $i++;
     }
 
     $dat['dsp_res'] = $replies_shown;
