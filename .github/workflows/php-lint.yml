@@ -9,24 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  dependency-audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          tools: composer:v2
-          coverage: none
-
-      - name: Audit locked Composer dependencies
-        run: composer audit --working-dir=noreita --locked
-
   sass:
     name: Sass build
     runs-on: ubuntu-latest
@@ -66,38 +48,7 @@ jobs:
             exit 1
           fi
 
-  theme-diagnostics:
-    name: Theme diagnostics
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: mbstring
-          tools: composer:v2
-          coverage: none
-
-      - name: Install Composer dependencies
-        run: composer install --working-dir=noreita --no-interaction --no-progress --prefer-dist
-
-      - name: Check translation catalogs
-        run: php tests/translation.php
-
-      - name: Check eda theme
-        run: php plugins/check-theme.php --root=noreita --theme=eda
-
-      - name: Check monoreita theme
-        run: php plugins/check-theme.php --root=noreita --theme=monoreita
-
-      - name: Check starter theme
-        run: php plugins/check-theme.php --root=noreita --theme=starter
-
-  php-lint:
+  php:
     name: PHP ${{ matrix.php-version }}
     runs-on: ubuntu-latest
     strategy:
@@ -114,39 +65,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php-version }}
-          extensions: curl, gd, mbstring, pdo_sqlite
-          tools: composer:v2
-          coverage: none
-
-      - name: Install Composer dependencies
-        run: composer install --working-dir=noreita --no-interaction --no-progress --prefer-dist
-
-      - name: Check PHP syntax
-        run: bash scripts/lint-php.sh
-
-      - name: Run smoke tests
-        run: bash scripts/smoke-test.sh
-
-  http-integration:
-    name: HTTP integration PHP ${{ matrix.php-version }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version:
-          - '8.2'
-          - '8.3'
-          - '8.4'
-          - '8.5'
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up PHP
+        id: php-setup
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
@@ -155,7 +74,28 @@ jobs:
           coverage: none
 
       - name: Install Composer dependencies
+        id: composer-install
         run: composer install --working-dir=noreita --no-interaction --no-progress --prefer-dist
 
+      - name: Check PHP syntax
+        run: bash scripts/lint-php.sh
+
+      - name: Run smoke tests
+        run: bash scripts/smoke-test.sh
+
       - name: Run HTTP integration tests
+        if: ${{ !cancelled() && steps.composer-install.outcome == 'success' }}
         run: bash scripts/integration-test.sh
+
+      - name: Check translation catalogs and themes
+        if: ${{ !cancelled() && matrix.php-version == '8.5' && steps.composer-install.outcome == 'success' }}
+        shell: bash
+        run: |
+          php tests/translation.php
+          for theme in eda monoreita starter; do
+            php plugins/check-theme.php --root=noreita --theme="$theme"
+          done
+
+      - name: Audit locked Composer dependencies
+        if: ${{ !cancelled() && matrix.php-version == '8.5' && steps.php-setup.outcome == 'success' }}
+        run: composer audit --working-dir=noreita --locked
