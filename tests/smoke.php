@@ -2223,15 +2223,40 @@ foreach (['stale', 'missing', 'invalid'] as $case) {
   });
 }
 
+smoke_test('reply previews count only public replies and return the ordered tail for each parent', static function (): bool {
+  $db = new PDO('sqlite::memory:');
+  (new DatabaseMigrator($db, ':memory:', sys_get_temp_dir()))->migrate();
+  $db->exec("INSERT INTO board_log (tid, thread, parent, comid, invz) VALUES
+    (1, 1, NULL, NULL, 0), (2, 1, NULL, NULL, 0), (3, 1, NULL, NULL, 1),
+    (4, 1, NULL, NULL, 0), (5, 1, NULL, NULL, 0),
+    (10, 0, 1, 3, 0), (11, 0, 1, 1, 0), (12, 0, 1, 2, 0),
+    (13, 0, 1, 4, 1), (14, 0, 2, 1, 0), (15, 0, 3, 1, 0),
+    (16, 0, 5, 1, 0), (17, 0, 1, 3, 0)");
+  $repository = new BoardRepository($db);
+  $parents = [1, 2, 3, 4];
+  $preview = $repository->listReplyPreviews($parents, 2);
+  return array_keys($preview) === [1, 2]
+    && $preview[1]['total'] === 4 && array_column($preview[1]['replies'], 'tid') === [10, 17]
+    && $preview[2]['total'] === 1 && array_column($preview[2]['replies'], 'tid') === [14]
+    && $repository->listReplyPreviews($parents, 0) === [
+      1 => ['total' => 4, 'replies' => []],
+      2 => ['total' => 1, 'replies' => []],
+    ]
+    && $repository->listReplyPreviews([], 2) === [];
+});
+
 smoke_test('old thread warnings are recalculated instead of accumulating', static function (): bool {
   $db = new PDO('sqlite::memory:');
   $db->exec('CREATE TABLE board_log (tid INTEGER PRIMARY KEY, thread INTEGER, shd TEXT)');
-  $db->exec("INSERT INTO board_log VALUES (1,1,'0'),(2,0,'0'),(3,1,'0'),(4,1,'0')");
+  $db->exec("INSERT INTO board_log VALUES (1,1,'0'),(2,0,NULL),(3,1,'0'),(4,1,NULL)");
   $repository = new BoardRepository($db);
-  foreach ([[1, [1]], [1, [1]], [2, [1, 3]], [1, [1]], [0, []], [9, [1, 3, 4]], [-1, []]] as [$count, $expected]) {
+  foreach ([
+    [1, [1], 2], [1, [1], 0], [2, [1, 3], 1], [1, [1], 1], [0, [], 1], [9, [1, 3, 4], 3], [-1, [], 3],
+  ] as [$count, $expected, $expected_writes]) {
     $repository->markOldThreads($count);
+    $writes = (int)$db->query('SELECT changes()')->fetchColumn();
     $actual = array_map('intval', $db->query("SELECT tid FROM board_log WHERE shd='1' ORDER BY tid")->fetchAll(PDO::FETCH_COLUMN));
-    if ($actual !== $expected) return false;
+    if ($actual !== $expected || $writes !== $expected_writes) return false;
   }
   return true;
 });
@@ -2357,10 +2382,21 @@ smoke_test('post service centralizes edit and delete authorization', static func
       'picfile' => 'batch-reply.png', 'invz' => 0, 'age' => 0, 'tree' => time(),
     ]);
     $batch_other = $insert('一括削除別記事', 'other-pass', 'batch-other.png');
+    $missing_parent = $batch_other + 1000;
+    $orphan = $repository->insertPost(['thread' => 0, 'parent' => $missing_parent, 'picfile' => 'orphan.png']);
+    $orphan_path = $image_dir . DIRECTORY_SEPARATOR . 'orphan.png';
+    file_put_contents($orphan_path, 'orphan image');
+    try {
+      $service->deleteManyAsAdmin([$missing_parent]);
+      return false;
+    } catch (PostNotFoundException) {
+      // A reply whose parent is missing is not a match for the selected ID.
+    }
     foreach (['batch-parent.png', 'batch-reply.png', 'batch-other.png'] as $image) {
       file_put_contents($image_dir . DIRECTORY_SEPARATOR . $image, 'image');
     }
-    if ($service->deleteManyAsAdmin([$batch_parent, $batch_reply, $batch_other, $batch_other, 'invalid']) !== 3
+    if ($service->deleteManyAsAdmin([$missing_parent, $batch_parent, $batch_reply, $batch_other, $batch_other, 'invalid']) !== 3
+      || $repository->findPost($orphan) === false || !is_file($orphan_path)
       || $repository->findPost($batch_parent) !== false
       || $repository->findPost($batch_reply) !== false
       || $repository->findPost($batch_other) !== false) return false;
@@ -3579,7 +3615,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     // An existing PSD must not be overwritten, nor may a partial replacement survive.
     file_put_contents($images . DIRECTORY_SEPARATOR . 'new.psd', 'unrelated layers');
     try {
-      ImageService::replacePostedFiles($temp, $images, 'new', '.png', 99, 'old.png', 'old.pch', 0600);
+      ImageService::replacePostedFiles($temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600);
       return false;
     } catch (RuntimeException $e) {
       if (file_get_contents($images . DIRECTORY_SEPARATOR . 'new.psd') !== 'unrelated layers'
@@ -3590,7 +3626,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     unlink($images . DIRECTORY_SEPARATOR . 'new.psd');
 
     $replacement = ImageService::replacePostedFiles(
-      $temp, $images, 'new', '.png', 100, 'old.png', 'old.pch', 0600
+      $temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600
     );
     if (!is_file($images . DIRECTORY_SEPARATOR . 'old.png')
       || !is_file($images . DIRECTORY_SEPARATOR . 'old.pch')
@@ -3608,7 +3644,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
       || !is_file($temp . DIRECTORY_SEPARATOR . 'new.png')) return false;
 
     $replacement = ImageService::replacePostedFiles(
-      $temp, $images, 'new', '.png', 101, 'old.png', 'old.pch', 0600
+      $temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600
     );
     ImageService::completePostedReplacement($replacement);
     return $replacement['img_w'] === 4 && $replacement['img_h'] === 3

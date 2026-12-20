@@ -119,7 +119,7 @@ scripts/integration-test.sh
 更新後に`noreita/errorlog/`、`noreita/auditlog/`、`noreita/tmp/`へブラウザーでアクセスし、403になることも確認してください。
 PHPエラーの調査方法は[エラー調査手順](errors.md)を参照してください。
 
-GitHub Actionsでは、PHP 8.2、8.3、8.4、8.5の各環境で`composer.lock`から依存ライブラリを配置し、このHTTP結合テストを自動実行します。
+GitHub Actionsでは、PHP 8.2、8.3、8.4、8.5の各ジョブで依存ライブラリを一度だけ配置し、PHP構文チェック・スモークテスト・HTTP結合テストを実行します。翻訳とテーマの診断、およびComposer依存関係の監査はPHP 8.5のジョブで実行します。
 
 ## 不具合時の元バージョンへの戻し方
 

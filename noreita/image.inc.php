@@ -1649,11 +1649,9 @@ final class ImageService {
     string $image_dir,
     string $filename,
     string $image_extension,
-    int $_temporary_name,
     string $old_image,
     string $old_animation,
-    int $permission,
-    bool $english = false
+    int $permission
   ): array {
     $temp_dir = rtrim($temp_dir, '/\\') . DIRECTORY_SEPARATOR;
     $image_dir = rtrim($image_dir, '/\\') . DIRECTORY_SEPARATOR;

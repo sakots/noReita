@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.14.11 lot.261213.3';
+const REITA_VER = 'v4.14.12 lot.261221.0';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -300,19 +300,6 @@ $dat['use_misskey_note'] = Config::bool('features.misskey_note');
 //初期設定
 init();
 
-$dat['theme_settings'] = [];
-$dat['theme_settings_json'] = '{}';
-try {
-  $theme_settings = theme_settings_provider($theme_directory);
-  if ($theme_settings !== null) {
-    $template_data = $theme_settings->templateData();
-    if (!is_array($template_data)) throw new RuntimeException('Theme settings template data is invalid.');
-    $dat = array_merge($dat, $template_data);
-  }
-} catch (Throwable $e) {
-  render_bootstrap_error($en ? 'Theme settings initialization failed.' : 'テーマ設定の初期化に失敗しました。', 500, $e);
-}
-
 del_temp();
 
 ExternalImageService::cleanupThumbnails(__DIR__ . '/thumbnail/', Config::int('limits.external_thumbnail_days'));
@@ -374,6 +361,19 @@ $mode = $mode ?: (string)filter_input_data('GET','mode');
 $shared_resno = filter_input_data('GET', 'resno', FILTER_VALIDATE_INT);
 if ($mode === '' && $shared_resno !== false && $shared_resno !== null) {
   $mode = 'res';
+}
+
+$dat['theme_settings'] = [];
+$dat['theme_settings_json'] = '{}';
+try {
+  $theme_settings = theme_settings_provider($theme_directory);
+  if ($theme_settings !== null) {
+    $template_data = $theme_settings->templateData($mode === 'admin' && $dat['admin_authenticated']);
+    if (!is_array($template_data)) throw new RuntimeException('Theme settings template data is invalid.');
+    $dat = array_merge($dat, $template_data);
+  }
+} catch (Throwable $e) {
+  render_bootstrap_error($en ? 'Theme settings initialization failed.' : 'テーマ設定の初期化に失敗しました。', 500, $e);
 }
 
 $bundled_theme = in_array($theme_runtime['base_id'], ['eda', 'monoreita'], true);
@@ -1050,18 +1050,13 @@ function def(ApplicationContext $context): void {
   try {
     $posts = $repository->listThreads($start, $page_def);
     $replies_shown = Config::int('board.replies_shown');
+    $reply_previews = $repository->listReplyPreviews(array_column($posts, 'tid'), $replies_shown);
 
-    $i = 0;
-    while ($i < Config::int('board.page_size')) {
-      $bbsline = $posts[$i] ?? false;
-      if (empty($bbsline)) {
-        break;
-      } //スレがなくなったら抜ける
+    foreach ($posts as $i => $bbsline) {
       $bbsline['thumb'] = $bbsline['thumbnail'] ?? '';
       $bbsline['thumb_avif'] = '';
-      $oya_id = $bbsline["tid"]; //スレのid(親番号)を取得
-      $posts_i = $repository->findReplies((int)$oya_id);
-      $reply_count = count($posts_i);
+      $preview = $reply_previews[(int)$bbsline['tid']] ?? ['total' => 0, 'replies' => []];
+      $reply_count = $preview['total'];
       $bbsline['res_num'] = $reply_count;
       $bbsline['res_d_su'] = max(0, $reply_count - $replies_shown);
       $bbsline['rflag'] = $bbsline['res_d_su'] > 0;
@@ -1071,11 +1066,10 @@ function def(ApplicationContext $context): void {
       if ($_pchext === 'chi' || $_pchext === '' || ($bbsline['ctype'] ?? '') === 'img') {
         $bbsline['pchfile'] = '';
       }
-      for ($j = $bbsline['res_d_su']; $j < $reply_count; $j++) {
-        $res = $posts_i[$j];
+      foreach ($preview['replies'] as $j => $res) {
         $res['thumb'] = $res['thumbnail'] ?? '';
         $res['thumb_avif'] = '';
-        $res['resno'] = ($j + 1); //レス番号
+        $res['resno'] = $bbsline['res_d_su'] + $j + 1;
         // http、https以外のURLの場合表示しない
         if (!filter_var($res['a_url'], FILTER_VALIDATE_URL) || !preg_match('|^https?://.*$|', $res['a_url'])) {
           $res['a_url'] = "";
@@ -1108,7 +1102,6 @@ function def(ApplicationContext $context): void {
       $bbsline['will_delete'] = ($bbsline['shd'] === '1');
 
       $dat['oya'][$i] = $bbsline;
-      $i++;
     }
 
     $dat['dsp_res'] = $replies_shown;
@@ -2068,8 +2061,6 @@ function picreplace(ApplicationContext $context): void {
   } catch (RequestSecurityException $e) {
     render_error($context, $e->getMessage(), $e->getCode() ?: 403);
   }
-  $stime = filter_input(INPUT_POST, 'stime', FILTER_VALIDATE_INT);
-  $stime = $stime ?: ($_SERVER['REQUEST_TIME'] ?? time());
   $no = filter_input(INPUT_POST, 'no', FILTER_VALIDATE_INT);
   $repcode = filter_input(INPUT_POST, 'repcode');
   if (!$no || !$repcode) {
@@ -2122,8 +2113,8 @@ function picreplace(ApplicationContext $context): void {
     // $flag = false;
     if (password_verify($pwd_f, $msg_d["pwd"])) {
       $replacement = ImageService::replacePostedFiles(
-        Config::string('paths.temporary'), Config::string('paths.images'), $filename, $imgext, (int)$stime,
-        (string)$msg_d['picfile'], (string)$msg_d['pchfile'], Config::int('permissions.public_file'), $en
+        Config::string('paths.temporary'), Config::string('paths.images'), $filename, $imgext,
+        (string)$msg_d['picfile'], (string)$msg_d['pchfile'], Config::int('permissions.public_file')
       );
       $new_picfile = $replacement['picfile'];
       $new_pchfile = $replacement['pchfile'];
@@ -2131,9 +2122,6 @@ function picreplace(ApplicationContext $context): void {
       // Use the nonnegative elapsed time normalized by the metadata reader.
       $psec = (int)$msg_d['psec'] + (int)$temporary_image['paint_seconds'];
       $utime = calcPtime($psec);
-
-      //ホスト名取得
-      $host = gethostbyaddr(RequestInfo::clientIp());
 
       //id生成
       $id = gen_id($host, $utime ?? time());
@@ -2474,7 +2462,7 @@ function admin_manage(ApplicationContext $context, ?string $forced_operation = n
   redirect(Config::string('site.script_name') . '?mode=admin');
 }
 
-/** @return object|null Theme providers implement templateData(), save(array), and reset(). */
+/** @return object|null Theme providers implement templateData() (optionally accepting an admin-page flag), save(array), and reset(). */
 function theme_settings_provider(string $theme_directory): ?object {
   if (!defined('THEME_SETTINGS_CLASS')) return null;
   $class = constant('THEME_SETTINGS_CLASS');

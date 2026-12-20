@@ -1545,17 +1545,20 @@ PHP;
     "SELECT value FROM theme_settings WHERE setting_key = 'colors'"
   )->fetchColumn();
   [$theme_render_status, $theme_render_body] = http_request($base_url . '?mode=admin', $cookie_jar);
+  [$public_theme_status, $public_theme_body] = http_request($base_url, $cookie_jar);
   [$theme_reset_status] = http_request($base_url . '?mode=admin_theme_settings', $cookie_jar, [
     'operation' => 'reset', 'token' => $token,
   ]);
   $theme_color_rows_after_reset = (int)$theme_database->query('SELECT COUNT(*) FROM theme_settings')->fetchColumn();
   integration_test('administrator saves eda theme colors in the separate theme database', static function () use (
     $theme_save_status, $stored_theme_colors, $theme_render_status, $theme_render_body,
-    $theme_reset_status, $theme_color_rows_after_reset
+    $public_theme_status, $public_theme_body, $theme_reset_status, $theme_color_rows_after_reset
   ): bool {
     return $theme_save_status === 302
       && str_contains($stored_theme_colors, '"pageBackground":"#123456"')
       && $theme_render_status === 200 && str_contains($theme_render_body, '"pageBackground":"#123456"')
+      && $public_theme_status === 200 && str_contains($public_theme_body, '"pageBackground":"#123456"')
+      && !str_contains($public_theme_body, 'EDA_THEME_COLOR_PRESETS')
       && $theme_reset_status === 302
       && $theme_color_rows_after_reset === 0;
   });

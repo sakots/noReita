@@ -150,17 +150,19 @@ final class EdaThemeSettings {
   }
 
   /** @return array<string,mixed> */
-  public function templateData(): array {
+  public function templateData(bool $include_presets = false): array {
     $colors = array_replace(self::DEFAULT_COLORS, $this->colors());
     $encoded = json_encode($colors, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-    $presets = self::colorPresets();
-    $presets_encoded = json_encode($presets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-    return [
+    $data = [
       'theme_colors' => $colors,
       'theme_colors_json' => is_string($encoded) ? $encoded : '{}',
-      'theme_color_presets_json' => is_string($presets_encoded) ? $presets_encoded : '{}',
-      'theme_color_preset_names' => array_keys($presets),
     ];
+    if ($include_presets) {
+      $presets = self::colorPresets();
+      $data['theme_color_presets_json'] = json_encode($presets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+      $data['theme_color_preset_names'] = array_keys($presets);
+    }
+    return $data;
   }
 
   /** @return array<string,string> */
