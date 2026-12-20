@@ -2061,8 +2061,6 @@ function picreplace(ApplicationContext $context): void {
   } catch (RequestSecurityException $e) {
     render_error($context, $e->getMessage(), $e->getCode() ?: 403);
   }
-  $stime = filter_input(INPUT_POST, 'stime', FILTER_VALIDATE_INT);
-  $stime = $stime ?: ($_SERVER['REQUEST_TIME'] ?? time());
   $no = filter_input(INPUT_POST, 'no', FILTER_VALIDATE_INT);
   $repcode = filter_input(INPUT_POST, 'repcode');
   if (!$no || !$repcode) {
@@ -2115,8 +2113,8 @@ function picreplace(ApplicationContext $context): void {
     // $flag = false;
     if (password_verify($pwd_f, $msg_d["pwd"])) {
       $replacement = ImageService::replacePostedFiles(
-        Config::string('paths.temporary'), Config::string('paths.images'), $filename, $imgext, (int)$stime,
-        (string)$msg_d['picfile'], (string)$msg_d['pchfile'], Config::int('permissions.public_file'), $en
+        Config::string('paths.temporary'), Config::string('paths.images'), $filename, $imgext,
+        (string)$msg_d['picfile'], (string)$msg_d['pchfile'], Config::int('permissions.public_file')
       );
       $new_picfile = $replacement['picfile'];
       $new_pchfile = $replacement['pchfile'];
@@ -2124,9 +2122,6 @@ function picreplace(ApplicationContext $context): void {
       // Use the nonnegative elapsed time normalized by the metadata reader.
       $psec = (int)$msg_d['psec'] + (int)$temporary_image['paint_seconds'];
       $utime = calcPtime($psec);
-
-      //ホスト名取得
-      $host = gethostbyaddr(RequestInfo::clientIp());
 
       //id生成
       $id = gen_id($host, $utime ?? time());

@@ -3615,7 +3615,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     // An existing PSD must not be overwritten, nor may a partial replacement survive.
     file_put_contents($images . DIRECTORY_SEPARATOR . 'new.psd', 'unrelated layers');
     try {
-      ImageService::replacePostedFiles($temp, $images, 'new', '.png', 99, 'old.png', 'old.pch', 0600);
+      ImageService::replacePostedFiles($temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600);
       return false;
     } catch (RuntimeException $e) {
       if (file_get_contents($images . DIRECTORY_SEPARATOR . 'new.psd') !== 'unrelated layers'
@@ -3626,7 +3626,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     unlink($images . DIRECTORY_SEPARATOR . 'new.psd');
 
     $replacement = ImageService::replacePostedFiles(
-      $temp, $images, 'new', '.png', 100, 'old.png', 'old.pch', 0600
+      $temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600
     );
     if (!is_file($images . DIRECTORY_SEPARATOR . 'old.png')
       || !is_file($images . DIRECTORY_SEPARATOR . 'old.pch')
@@ -3644,7 +3644,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
       || !is_file($temp . DIRECTORY_SEPARATOR . 'new.png')) return false;
 
     $replacement = ImageService::replacePostedFiles(
-      $temp, $images, 'new', '.png', 101, 'old.png', 'old.pch', 0600
+      $temp, $images, 'new', '.png', 'old.png', 'old.pch', 0600
     );
     ImageService::completePostedReplacement($replacement);
     return $replacement['img_w'] === 4 && $replacement['img_h'] === 3
