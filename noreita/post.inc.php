@@ -159,22 +159,25 @@ final class PostService {
   public function deleteManyAsAdmin(array $post_ids): int {
     $ids = self::normalizePostIds($post_ids);
 
-    $deleted_ids = [];
     $posts = [];
     $existing_ids = [];
     foreach ($ids as $id) {
-      if ($this->repository->findPost($id) === false) continue;
-      $existing_ids[] = $id;
-      foreach ($this->repository->findPostsForDeletion($id, true) as $post) {
-        $deleted_ids[(int)$post['tid']] = true;
-        $posts[(int)$post['tid']] = $post;
+      $candidates = $this->repository->findPostsForDeletion($id, true);
+      foreach ($candidates as $candidate) {
+        // A matching parent reference alone does not prove the selected post exists.
+        if ((int)$candidate['tid'] !== $id) continue;
+        $existing_ids[] = $id;
+        foreach ($candidates as $post) {
+          $posts[(int)$post['tid']] = $post;
+        }
+        break;
       }
     }
-    if ($deleted_ids === []) throw new PostNotFoundException('Posts were not found.');
+    if ($posts === []) throw new PostNotFoundException('Posts were not found.');
     $this->deletePostsAtomically(array_values($posts), function () use ($existing_ids): void {
       foreach ($existing_ids as $id) $this->repository->deletePost($id, true);
     });
-    return count($deleted_ids);
+    return count($posts);
   }
 
   /**

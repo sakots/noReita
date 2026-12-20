@@ -2382,10 +2382,21 @@ smoke_test('post service centralizes edit and delete authorization', static func
       'picfile' => 'batch-reply.png', 'invz' => 0, 'age' => 0, 'tree' => time(),
     ]);
     $batch_other = $insert('一括削除別記事', 'other-pass', 'batch-other.png');
+    $missing_parent = $batch_other + 1000;
+    $orphan = $repository->insertPost(['thread' => 0, 'parent' => $missing_parent, 'picfile' => 'orphan.png']);
+    $orphan_path = $image_dir . DIRECTORY_SEPARATOR . 'orphan.png';
+    file_put_contents($orphan_path, 'orphan image');
+    try {
+      $service->deleteManyAsAdmin([$missing_parent]);
+      return false;
+    } catch (PostNotFoundException) {
+      // A reply whose parent is missing is not a match for the selected ID.
+    }
     foreach (['batch-parent.png', 'batch-reply.png', 'batch-other.png'] as $image) {
       file_put_contents($image_dir . DIRECTORY_SEPARATOR . $image, 'image');
     }
-    if ($service->deleteManyAsAdmin([$batch_parent, $batch_reply, $batch_other, $batch_other, 'invalid']) !== 3
+    if ($service->deleteManyAsAdmin([$missing_parent, $batch_parent, $batch_reply, $batch_other, $batch_other, 'invalid']) !== 3
+      || $repository->findPost($orphan) === false || !is_file($orphan_path)
       || $repository->findPost($batch_parent) !== false
       || $repository->findPost($batch_reply) !== false
       || $repository->findPost($batch_other) !== false) return false;
