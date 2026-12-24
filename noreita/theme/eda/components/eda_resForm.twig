@@ -1,5 +1,5 @@
 {% if can_post_reply %}
-<form action="{{ self }}?mode=reply" method="post" class="postform" enctype="multipart/form-data">
+<form action="{{ self }}?mode=reply" method="post" class="postform" enctype="multipart/form-data" autocomplete="off">
   <table>
     <tr>
       <td>{{ ui.name }} {% if use_name %} * {% endif %}</td>
@@ -79,7 +79,7 @@
     <tr>
       <td>{{ ui.password }}</td>
       <td>
-        <input type="password" name="pwd" size="8" value="{{ pwd_cookie }}" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};">
+        <input type="password" name="pwd" size="8" value="{{ pwd_cookie }}" autocomplete="new-password" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};">
         {{ ui.password_help }}
       </td>
     </tr>

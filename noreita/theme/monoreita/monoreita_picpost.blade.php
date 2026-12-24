@@ -51,7 +51,7 @@
           @endif
         </div>
         @if (isset($temp) || $use_image_upload)
-        <form class="ppost postform" action="{{$self}}?mode=regist" method="post" enctype="multipart/form-data">
+        <form class="ppost postform" action="{{$self}}?mode=regist" method="post" enctype="multipart/form-data" autocomplete="off">
           @if (isset($selected_picfile) && (!isset($temp) || count($temp) <= 1))<input type="hidden" name="picfile" value="{{$selected_picfile}}">@endif
           <table>
             <tr>
@@ -132,7 +132,7 @@
             <tr>
               <td>{{ $ui['password'] }}</td>
               <td>
-                <input type="password" name="pwd" size="8" value="{{$pwd_cookie}}" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};">
+                <input type="password" name="pwd" size="8" value="{{$pwd_cookie}}" autocomplete="new-password" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};">
                 {{ $ui['password_help'] }}
               </td>
             </tr>

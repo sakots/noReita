@@ -5,7 +5,7 @@
       @php
         $bbsline_image_alt = ($bbsline['image_alt'] ?? '') !== '' ? $bbsline['image_alt'] : strtr($ui['posted_image_alt'] ?? '投稿画像（{name}）: {subject}', ['{name}' => $bbsline['a_name'] ?? '', '{subject}' => $bbsline['sub'] ?? '']);
       @endphp
-      <form class="ppost postform" action="{{$self}}?mode=editexec" method="post">
+      <form class="ppost postform" action="{{$self}}?mode=editexec" method="post" autocomplete="off">
         <table>
           <tr>
             <td>{{ $ui['name'] ?? 'name' }}</td>
@@ -77,7 +77,7 @@
               @if ($bbsline['admin_edit'] ?? false)
               <input type="hidden" name="pwd" value="">{{ $ui['admin_edit_authenticated'] ?? '管理者セッションで認証済み' }}
               @else
-              <input type="password" name="pwd" size="8" value="{{$bbsline['input_password'] ?? $pwd_cookie}}" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('send').click();return false};">
+              <input type="password" name="pwd" size="8" value="{{$bbsline['input_password'] ?? $pwd_cookie}}" autocomplete="new-password" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('send').click();return false};">
               @endif
             </td>
           </tr>

@@ -8,7 +8,7 @@
 const THEME_NAME = "eda";
 
 //テーマのバージョン
-const THEME_VER = "lot.261224.1";
+const THEME_VER = "lot.261224.2";
 
 // テンプレートエンジン。Twigテーマでは'twig'に変更します。
 const THEME_TEMPLATE_ENGINE = 'twig';
