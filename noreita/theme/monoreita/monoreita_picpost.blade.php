@@ -73,7 +73,7 @@
               </td>
             </tr>
             <tr>
-              <td>{{ $ui['comment'] }} @if ($use_com) * @endif </td>
+              <td>{{ $ui['comment'] }}&nbsp;@if ($use_com)*@else<span style="visibility: hidden">*</span>@endif</td>
               <td><textarea name="com" cols="48" rows="5" wrap="soft" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};" @if ($use_com) required @endif maxlength="{{$max_com}}"></textarea></td>
             </tr>
             @if (isset($selected_picfile))
