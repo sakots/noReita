@@ -38,7 +38,7 @@
       </td>
     </tr>
     <tr>
-      <td>{{ $ui['comment'] }} * </td>
+      <td>{{ $ui['comment'] }}&nbsp;*</td>
       <td>
         <textarea name="com" rows="5" cols="48" id="p_input_com" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};"></textarea required maxlength="{{$max_com}}">
       </td>
