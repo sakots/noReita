@@ -11,151 +11,25 @@
 
 ## 概要
 
-Reactで絵板を作れなかったので、noReita。
-Codex使用。
+noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッドで返信できるお絵かき掲示板です。
+[PaintBBS NEO](https://github.com/funige/neo/)、[LitaChix](https://github.com/satopian/ChickenPaint_Be)、Tegaki.js、AxnosPaintに対応します。
 
-[PaintBBS NEO](https://github.com/funige/neo/)
-と
-[Litachix](https://github.com/satopian/ChickenPaint_Be)、
-Tegaki.jsとAxnosPaintを使えます。
+[サンプル・サポート（SABRINA NO REITA）](https://oekakibbs.moe) · [最新リリース](https://github.com/sakots/noReita/releases/latest)
 
-簡易的なデータベースを使ってるので検索が強いです。ハッシュタグも使えます。
+## 必要なもの
 
-v4ではテンプレート移行に向けてTwig 3をComposer依存関係へ追加しています。
+設置にはPHP 8.2以上、SQLite 3.25.0以上、および `curl`、`gd`、`mbstring`、`pdo_sqlite` が必要です。Webサーバーの設定は[必要環境](docs/requirements.md)を参照してください。
 
-## サンプル/サポート
+## 資料
 
-[SABRINA NO REITA](https://oekakibbs.moe)
-
-## noReita v2以前との互換
-
-- データベースの形式が違いますが、移行スクリプトがあります。
-
-## 設置
-
-`config.php`は配布する既定値です。`noreita/config.local.example.php`を
-`config.local.php`という名前でコピーし、設置者固有の値へ書き換えてください。
-最低限、掲示板の公開URLと管理者パスワードを設定します。
-
-```php
-<?php
-return [
-  'admin' => ['password' => '推測されにくい管理者パスワード'],
-  'site' => ['base_url' => 'https://example.com/noreita/'],
-];
-```
-
-`config.local.php`はGit管理とプログラム更新の上書き対象から除外されます。
-設定の型、必須値、範囲、URL、パス、権限は起動時に検証されます。
-
-### 壊れた設定の診断
-
-`config.local.php`が壊れて通常画面を開けない場合は、`debug.local.example.php`を
-`debug.local.php`としてコピーし、`enabled`と調査元IPを設定すると、そのIPからだけ設定エラーの詳細を確認できます。
-この診断用ファイルは`config.local.php`とは別に読み込まれ、HTTPアクセスも拒否されます。調査後は`enabled`をfalseへ戻すか、ファイルを削除してください。
-
-[リリース](https://github.com/sakots/noReita/releases/latest) からダウンロードして、
-FTPソフトをつかってサーバーにアップロードするだけです。簡単。
-
-動作の確認が取れたら、他の項目も変更してみてください。上から数行は必須項目です。
-
-管理者ログインが試行回数制限で拒否された場合は、[管理者ログインのロック解除手順](docs/admin-login.md)を参照してください。
-
-### React向け公開JSON API
-
-同一オリジンで動かすReactなどのフロントエンドは、読み取り専用の`api.php`を利用できます。
-投稿、ログイン、管理操作はこのAPIには含まれません。レスポンスには投稿パスワード、接続元、投稿者IDなどの非公開情報を含めません。
-
-| 用途 | 例 |
-| --- | --- |
-| スレッド一覧 | `api.php?mode=threads&page=1&per_page=20` |
-| スレッドと返信 | `api.php?mode=thread&id=123` |
-| カタログ | `api.php?mode=catalog&page=1&per_page=40` |
-| 検索 | `api.php?mode=search&q=検索語` |
-
-一覧・カタログ・検索は`pagination`に`page`、`per_page`、`total`、`total_pages`を返します。検索では既存の公開検索と同じ`target`、`match`、`post_type`、`image`、`nsfw`、`sort`も使えます。コメントはプレーンテキストとして返すため、React側ではHTMLとして挿入せず、必ずエスケープして表示してください。
-
-### 画像アップロード
-
-投稿フォームでは、お絵かきに加えてPNG、JPEG、GIF、WebP、AVIF画像を直接アップロードできます。
-保存名はお絵かき画像と同じ「時刻＋マイクロ秒」の自動生成名となり、元のファイル名は保存しません。
-無効化や上限の変更は`config.local.php`で行えます。
-
-ファイルを選ぶと、本文、画像、動画から生成した画像、本文内の外部リンクをひとつの投稿プレビューで確認できます。プレビュー中に外部ページを取得することはありません。画像を選んだ場合は「画像の説明」（最大500文字）も入力でき、投稿後の画像と公開APIの代替テキストに使われます。
-
-直接アップロードした画像は、公開前にGDで再エンコードされます。`limits.upload_resize_width`と`limits.upload_resize_height`を超える画像は縮小され、`features.upload_webp`が有効でGDがWebPに対応している環境ではWebP形式で保存します。選択時のプレビューには、元画像と保存予定の寸法・形式を表示します。
-
-アニメーション画像は最初のフレームだけを静止画として保存します。選択時のプレビューで画像が動いていても、投稿後は動きません。
-
-同じ欄からPaintBBS NEOの`.pch`とTegaki.jsの`.tgkr`も選択できます。動画を選択して通常の
-「書き込む」を押すと、ブラウザ内で動画を最終状態まで再生してPNGを生成し、元動画と組にして投稿します。TGKRは
-`features.tegaki`が有効な場合だけ表示・受け付けます。PCHは現在のPaintBBS NEO形式だけが対象で、
-旧Java版PaintBBSのPCHには対応しません。動画アップロードも`features.image_upload`と
-`features.animation`の両方が有効な場合だけ利用できます。
-
-```php
-<?php
-return [
-  'features' => ['image_upload' => false, 'upload_webp' => true],
-  'limits' => [
-    'upload_kb' => 2000,
-    'image_width' => 800,
-    'image_height' => 800,
-    'upload_resize_width' => 800,
-    'upload_resize_height' => 800,
-  ],
-];
-```
-
-動画ファイルには`limits.paint_work_kb`、生成PNGには`limits.paint_image_kb`、両方を含むHTTP
-リクエストには`limits.paint_request_kb`の上限が適用されます。確認・変換・掲示板への書き込みが終わるまで、
-ページを閉じずにお待ちください。
-
-### 日記モード
-
-管理者だけが新規投稿できる日記として運用するには、`config.local.php`で`diary_mode`を有効にします。管理者は管理モードへログインしてから通常の投稿フォームを使います。一般利用者の返信を許可するかも、同じ設定で選べます。
-
-```php
-<?php
-return [
-  'features' => [
-    'diary_mode' => true,
-    // true: 一般利用者も返信可 / false: 返信も管理者のみ
-    'diary_allow_public_replies' => true,
-  ],
-];
-```
-
-日記モードでは、投稿フォームや返信リンクも設定に応じて非表示になります。直接リクエストによる投稿もサーバー側で拒否するため、画面表示だけを変更する機能ではありません。
-
-### edaテーマの配色管理
-
-edaテーマでは、管理画面の「テーマカラー」から配色をサイト全体へ保存できます。
-配色は投稿DBとは別の`noreita/theme/eda/theme_settings.db`に保存され、v3から更新した既存サイトでも最初の起動時に自動作成されます。テーマディレクトリはPHPから書き込み可能にしてください。DBファイルはHTTPアクセスを拒否し、権限は`0600`に設定されます。
-
-## 各お絵かきアプリのURL
-
-noReita v4から、デフォルトの状態ではアプリは配布ではなく[https://oekakibbs.moe/apps/](https://oekakibbs.moe/apps/) を参照するようにしました。
-これによりお絵かきアプリの更新のみでのnoReitaのアップデートはなくなります。
-サーバーの負荷によっては今後また配布形式に切り替える可能性もあります。
-
-## テーマ
-
-テーマ機能で見た目を変えることができます。作り方とかまたこんど書きたい。
-
-テーマのマニフェストと自己診断は[テーマ開発ガイド](docs/themes.md)を参照してください。
-
-画面描画に使うエンジンはテーマ側の`theme_conf.php`で決めます。Twigへ移行した
-テーマでは、次の定数を`twig`へ変更してください。
-
-```php
-const THEME_TEMPLATE_ENGINE = 'twig';
-```
-
-テンプレート名は共通で、BladeOneは`monoreita_main.blade.php`、Twigは
-`monoreita_main.twig`のようにテーマディレクトリへ配置します。Twigを選択しても、
-まだ`.twig`がない画面は従来の`.blade.php`へ自動的にフォールバックするため、
-テーマを止めずに1画面ずつ移行できます。
+| 対象 | 資料 | 内容 |
+| --- | --- | --- |
+| 掲示板を使う方 | [使い方](docs/usage.md) | 閲覧・検索・お絵かき・投稿・返信・編集 |
+| 掲示板を設置する方 | [準備・設置](docs/setup.md) | 設置手順、公開前の確認、運用設定 |
+| 掲示板を管理する方 | [更新](docs/update.md)・[バックアップ](docs/backup.md) | 既存データを残した更新・移行、バックアップと復旧 |
+| 操作や設置で困った方 | [困ったときは](docs/troubleshooting.md) | 投稿や設置で起きる問題、ログの調査先 |
+| テーマを作る方 | [テーマ開発](docs/themes.md) | 簡易テーマ・継承・自己診断 |
+| 開発する方 | [しくみ](docs/architecture.md)・[開発](docs/development.md)・[公開JSON API](docs/api.md) | 内部構成、ローカル開発とテスト、API仕様 |
 
 ## 同梱のパレットについて
 
@@ -163,22 +37,6 @@ const THEME_TEMPLATE_ENGINE = 'twig';
 `p_munsellHVC.txt`(マンセルHV/Cパレット)は、[マンセル表色系とRGB値](http://k-ichikawa.blog.enjoy.jp/etc/HP/js/Munsell/MSL2RGB0.html) を参照して作成いたしました。
 
 再配布等自由にしていただいて構いません。ただの文字列なので著作権の主張はしませんが、書くのにそれなりの苦労はしましたので、再配布の際はどこかに私の名前を書いていただければと思います。
-
-## pre.sh
-
-`pre.sh`は、ローカルのPHPサーバーでテストするためのサンプルです。
-
-PHP内蔵サーバーは `.htaccess` を解釈しないため、`scripts/dev-router.php` を
-指定して起動します。HTTP統合テストも同じルーターを使います。設定・DB・ログ・
-テンプレート・非公開ディレクトリと、`paths.temporary` で指定した一時画像保存先への
-直接アクセスを拒否します。設定を読み込めない場合、静的ファイルは配信しません。
-
-```bash
-bash pre.sh
-```
-
-既定では `127.0.0.1:8080` で待ち受けます。PHP内蔵サーバーはローカル開発専用とし、
-外部公開や本番運用には使用しないでください。
 
 ## 履歴
 
