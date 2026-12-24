@@ -60,7 +60,7 @@ test: テスト関連
 chore: ビルド、補助ツール、ライブラリ関連
 ```
 
-- `<Emoji>`はカラフルにするためにつける。[gitmoji](https://gitmoji.dev/)から選ぶと良い。
+- `<Emoji>`はカラフルにするためにつける。[gitmoji](https://gitmoji.dev/)などから選ぶと良い。
 - `#<Issue Number>`はGithubにあるissueに関連する場合つける。
 - `<Title>`がコミットの内容である。
 
