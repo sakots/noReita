@@ -18,12 +18,5 @@
   @if ($display_id)
     <span class="id">ID：{{$bbsline['id']}}</span>
   @endif
-  <span class="sodane"><a href="{{$self}}?mode=sodane&amp;resto={{$bbsline['tid']}}" data-sodane-error="{{ $ui['sodane_error'] }}" data-sodane-network="{{ $ui['sodane_network'] }}" data-sodane-token="{{$sodane_token}}">
-  {{ $ui['sodane_label'] ?? $sodane }}
-  @if ($bbsline['sodane'] != 0)
-    x{{$bbsline['sodane']}}
-  @else
-    +
-  @endif
-  </a></span>
+  @include('components.monoreita_sodane', ['post' => $bbsline])
 </h4>
