@@ -804,8 +804,9 @@ PHP;
         [$index_status, $index_body] = http_request($base_url, $cookies);
         [$paint_status, $paint_body] = http_request($base_url, $cookies, $start);
         if ($index_status !== 200 || !str_contains($index_body, '>ShiPainter NEO</option>')
-          || $paint_status !== 200 || !str_contains($paint_body, 'https://oekakibbs.moe/apps/sneo/s-neo.js')
-          || !str_contains($paint_body, 'https://oekakibbs.moe/apps/sneo/s-neo.css')
+          || $paint_status !== 200
+          || preg_match('~"https://oekakibbs\.moe/apps/sneo/s-neo\.js\?\d+"~', $paint_body) !== 1
+          || preg_match('~"https://oekakibbs\.moe/apps/sneo/s-neo\.css\?\d+"~', $paint_body) !== 1
           || !str_contains($paint_body, 'name="image_width" value="320"')
           || str_contains($paint_body, 'neoLoader.js')) return false;
       }

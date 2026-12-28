@@ -42,6 +42,10 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 [すべての履歴はこちら](changelog.md)
 
+### 未リリース
+
+- ShiPainter NEOのJavaScriptとCSSが古いキャッシュから読み込まれないよう修正
+
 ### [2026/12/28] v4.14.16
 
 - eda・monoreitaでShiPainter NEOによる描画投稿・返信・静止画からの続き描き・画像差し替えを試せる機能を追加（既定では無効）

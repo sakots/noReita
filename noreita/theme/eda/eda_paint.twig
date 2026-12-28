@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% include 'components/eda_headCss.twig' %}
     {% if shipainter_neo_params is defined %}
-      <link rel="stylesheet" href="{{ shipainter_neo_dir }}s-neo.css">
-      <script src="{{ shipainter_neo_dir }}s-neo.js" defer></script>
+      <link rel="stylesheet" href="{{ shipainter_neo_dir }}s-neo.css?{{ stime }}">
+      <script src="{{ shipainter_neo_dir }}s-neo.js?{{ stime }}" defer></script>
     {% else %}
       <script src="{{ shared_js_path }}neoLoader.js?{{ stime }}" charset="utf-8"></script>
       <script src="{{ shared_js_path }}appFit.js?{{ stime }}" charset="utf-8"></script>
