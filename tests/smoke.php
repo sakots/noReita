@@ -104,7 +104,7 @@ smoke_test('both themes limit animation links to supported tool names', static f
       mkdir($cache . '/' . $theme, 0700);
       $engine = TemplateEngineFactory::create($type, dirname(__DIR__) . '/noreita/theme/' . $theme . '/components', $cache . '/' . $theme);
       foreach (['Oya' => 'bbsline', 'Rep' => 'res'] as $component => $key) {
-        foreach (['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js', 'litaChix', 'Klecks', 'Upload', ''] as $tool) {
+        foreach (['neo', 'PaintBBS NEO', 'ShiPainter NEO', 'Tegaki', 'Tegaki.js', 'litaChix', 'Klecks', 'Upload', ''] as $tool) {
           foreach (['new', 'img'] as $ctype) {
             foreach (['record.pch', ''] as $animation) {
               $post = ['tool' => $tool, 'img_w' => 4, 'img_h' => 3, 'psec' => 0, 'utime' => '',
@@ -113,7 +113,7 @@ smoke_test('both themes limit animation links to supported tool names', static f
                 $key => $post, 'display_painttime' => false, 'path' => 'img/', 'self' => 'index.php', 'use_continue' => false,
                 'use_misskey_note' => false,
               ]);
-              $expected = in_array($tool, ['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js'], true)
+              $expected = in_array($tool, ['neo', 'PaintBBS NEO', 'ShiPainter NEO', 'Tegaki', 'Tegaki.js'], true)
                 && $ctype !== 'img' && $animation !== '';
               if (str_contains($html, '?mode=anime') !== $expected) {
                 throw new RuntimeException($theme . '/' . $component . ': unexpected animation link for ' . $tool);
@@ -3751,6 +3751,48 @@ smoke_test('NSFW thumbnail rollback preserves old and pre-existing thumbnails', 
   } finally {
     foreach (glob($directory . '/*') ?: [] as $file) if (is_file($file)) unlink($file);
     rmdir($directory);
+  }
+});
+
+smoke_test('ShiPainter NEO files are playable only when they contain drawing steps', static function (): bool {
+  $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'noreita_npch_' . bin2hex(random_bytes(8));
+  $temp = $root . DIRECTORY_SEPARATOR . 'tmp';
+  $images = $root . DIRECTORY_SEPARATOR . 'img';
+  mkdir($temp, 0700, true);
+  mkdir($images, 0700, true);
+  $npch = static fn(array $header): string => 'NPCH' . pack('V', strlen($json = (string)json_encode($header))) . $json;
+  try {
+    foreach ([
+      'movie' => [$npch(['animation' => ['steps' => 2]]), 'new', true],
+      'layers' => [$npch(['layers' => []]), 'new', false],
+      'broken' => ["NPCH\xff\xff\xff\xff{}", 'new', false],
+      'short' => ['NPCH', 'new', false],
+      'image' => [$npch(['animation' => ['steps' => 2]]), 'img', false],
+    ] as $name => [$content, $ctype, $playable]) {
+      $image = imagecreatetruecolor(4, 3);
+      imagepng($image, $temp . DIRECTORY_SEPARATOR . $name . '.png');
+      file_put_contents($temp . DIRECTORY_SEPARATOR . $name . '.dat', "ip\thost\tagent\t.png\tcode\trep\t100\t160\t\tsneo");
+      file_put_contents($temp . DIRECTORY_SEPARATOR . $name . '.npch', $content);
+      $posted = ImageService::finalizeNewPost($temp, $images, $name . '.png', 'code', $ctype, true, 100, false, 0600);
+      if ($posted['pchfile'] !== ($playable ? $name . '.npch' : '')
+        || !is_file($images . DIRECTORY_SEPARATOR . $name . '.npch')) return false;
+    }
+    $data = ImageService::animationPlaybackData($images, 'movie.npch', 0);
+    if ($data['tool'] !== 'sneo' || $data['template_type'] !== 'standard' || $data['pchfile'] !== './movie.npch') return false;
+
+    imagepng(imagecreatetruecolor(4, 3), $temp . DIRECTORY_SEPARATOR . 'next.png');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'next.npch', $npch(['animation' => ['steps' => 3]]));
+    $replacement = ImageService::replacePostedFiles($temp, $images, 'next', '.png', 'movie.png', 'movie.npch', 0600);
+    ImageService::completePostedReplacement($replacement);
+    return $replacement['pchfile'] === 'next.npch'
+      && is_file($images . DIRECTORY_SEPARATOR . 'next.npch')
+      && !is_file($images . DIRECTORY_SEPARATOR . 'movie.npch');
+  } finally {
+    foreach ([$temp, $images] as $directory) {
+      foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) if (is_file($file)) unlink($file);
+      if (is_dir($directory)) rmdir($directory);
+    }
+    if (is_dir($root)) rmdir($root);
   }
 });
 

@@ -27,9 +27,9 @@ final class ImageUploadException extends RuntimeException {
 final class ImageService {
   private const RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'npch', 'tgkr'];
   private const TEMPORARY_RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'npch', 'tgkr'];
-  /** 再生はせず、続きから描くために画像と一緒に保存する作業ファイル */
+  /** 続きから描くために画像と一緒に保存する作業ファイル。npchは描いた手順があれば動画としても再生できる。 */
   private const WORK_EXTENSIONS = ['psd', 'npch'];
-  private const PLAYABLE_ANIMATION_EXTENSIONS = ['pch', 'spch', 'tgkr'];
+  private const PLAYABLE_ANIMATION_EXTENSIONS = ['pch', 'spch', 'tgkr', 'npch'];
   private const UPLOADABLE_ANIMATION_EXTENSIONS = ['pch', 'tgkr'];
   /** @var array<string,array{extension:string,label:string,decoder:string,encoder:string}> */
   private const UPLOAD_IMAGE_TYPES = [
@@ -422,6 +422,16 @@ final class ImageService {
     return in_array(strtolower($matches[1]), self::PLAYABLE_ANIMATION_EXTENSIONS, true);
   }
 
+  /** ShiPainter NEOのファイルに、レイヤーだけでなく描いた手順も入っているかを見出しから調べる。 */
+  public static function npchHasAnimation(string $file): bool {
+    $prefix = is_file($file) ? file_get_contents($file, false, null, 0, 8) : false;
+    if ($prefix === false || strlen($prefix) !== 8 || !str_starts_with($prefix, 'NPCH')) return false;
+    $length = unpack('V', $prefix, 4)[1];
+    if ($length < 1 || $length > 1048576) return false;
+    $header = json_decode((string)file_get_contents($file, false, null, 8, $length), true);
+    return is_array($header) && is_array($header['animation'] ?? null);
+  }
+
   /** @return array{files:int,bytes:int} */
   public static function directoryUsage(string $directory): array {
     if (!is_dir($directory) || !is_readable($directory)) return ['files' => 0, 'bytes' => 0];
@@ -672,7 +682,7 @@ final class ImageService {
 
     $picture_width = (int)$image_size[0];
     $picture_height = (int)$image_size[1];
-    $tools = ['pch' => 'neo', 'spch' => 'shi', 'tgkr' => 'tegaki'];
+    $tools = ['pch' => 'neo', 'spch' => 'shi', 'tgkr' => 'tegaki', 'npch' => 'sneo'];
 
     return [
       'tool' => $tools[$extension],
@@ -1603,6 +1613,9 @@ final class ImageService {
         self::copyNewPostFile($temp_dir . $work, $image_dir . $work, $permission, $published, $temporary);
       }
     }
+    if ($animation === '' && $ctype !== 'img' && self::npchHasAnimation($image_dir . $base_name . '.npch')) {
+      $animation = $base_name . '.npch';
+    }
     $temporary[] = $metadata_file;
 
     return [
@@ -1732,6 +1745,9 @@ final class ImageService {
         if (is_file($temp_dir . $work)) {
           self::copyNewPostFile($temp_dir . $work, $image_dir . $work, $permission, $created_files, $temporary_files);
         }
+      }
+      if ($new_animation === '' && self::npchHasAnimation($image_dir . $filename . '.npch')) {
+        $new_animation = $filename . '.npch';
       }
     } catch (Throwable $e) {
       safe_unlink($work_file);

@@ -16,7 +16,12 @@
       }
     }
 	</script>
-  <script src="assets/js/neoLoader.js?{{$a_stime}}" charset="utf-8"></script>
+  @if ($tool === 'sneo')
+    <link rel="stylesheet" href="{{$shipainter_neo_dir}}s-neo.css?{{$a_stime}}">
+    <script src="{{$shipainter_neo_dir}}s-neo.js?{{$a_stime}}" defer></script>
+  @else
+    <script src="assets/js/neoLoader.js?{{$a_stime}}" charset="utf-8"></script>
+  @endif
   @include('components.monoreita_customCss')
 </head>
 
@@ -39,6 +44,14 @@
   </header>
   <main>
     <section id="appstage">
+      @if ($tool === 'sneo')
+      <div class="neo-applet-pch">
+        <param name="image_width" value="{{$picw}}">
+        <param name="image_height" value="{{$pich}}">
+        <param name="pch_file" value="{{$path}}{{$pchfile}}">
+        <param name="speed" value="{{$speed}}">
+      </div>
+      @else
       <div class="app">
         <div class="neo-applet-pch" data-width="{{$w}}" data-height="{{$h}}"></div>
         <script>
@@ -59,6 +72,7 @@
           loadPaintBbsNeo({!! json_encode($neo_dir, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}, {!! json_encode($neo_github_api, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}, window.configurePaintBbsNeo);
         </script>
       </div>
+      @endif
     </section>
     <section class="thread">
       <hr>

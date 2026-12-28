@@ -810,6 +810,8 @@ PHP;
           || !str_contains($paint_body, 'name="image_width" value="320"')
           || !str_contains($paint_body, 'name="thumbnail_type" value="animation"')
           || !str_contains($paint_body, 'name="neo_max_pch" value="0.0009765625"')
+          || !str_contains($paint_body, 'name="neo_record_steps" value="false"')
+          || !str_contains(http_request($base_url, $cookies, $start + ['anime' => 'true'])[1], 'name="neo_record_steps" value="true"')
           || str_contains($paint_body, 'neoLoader.js')) return false;
       }
       [$extra_file_status] = http_request($save_url, $cookies, $save + ['psd' => new CURLFile($picture)]);

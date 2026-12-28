@@ -5,8 +5,6 @@ function togglePaletteVisibility() {
   if (!toolsSelect) return;
   const paletteContainer = document.getElementById('palette-container');
   const selectedTool = toolsSelect.value;
-  const animation = toolsSelect.form.elements.namedItem('anime');
-  if (animation) animation.disabled = selectedTool === 'sneo';
 
   // PaintBBS NEOまたはしぃペインターが選択されている場合のみパレットを表示
   if (selectedTool === 'neo' || selectedTool === 'shi') {

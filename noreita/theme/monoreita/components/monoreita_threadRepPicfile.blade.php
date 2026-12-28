@@ -13,7 +13,7 @@
 <h5>
   <a target="_blank" href="{{$path}}{{$res['picfile']}}">{{$res['picfile']}}</a>
   <a class="copy-image" href="{{$path}}{{$res['picfile']}}" data-image-clipboard-copying="{{ $ui['image_clipboard_copying'] }}" data-image-clipboard-copied="{{ $ui['image_clipboard_copied'] }}" data-image-clipboard-failed="{{ $ui['image_clipboard_failed'] }}" data-image-url="{{$path}}{{$res['picfile']}}"><span class="carbon--copy-to-clipboard" aria-hidden="true"></span> <span class="copy-image-label">{{ $ui['copy_image'] }}</span></a>
-  @if ($res['pchfile'] && (!isset($res['ctype']) || $res['ctype'] !== 'img') && in_array($res['tool'], ['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js'], true))
+  @if ($res['pchfile'] && (!isset($res['ctype']) || $res['ctype'] !== 'img') && in_array($res['tool'], ['neo', 'PaintBBS NEO', 'ShiPainter NEO', 'Tegaki', 'Tegaki.js'], true))
     <a href="{{$self}}?mode=anime&amp;pch={{$res['pchfile']}}" target="_blank"><span class="mdi--animation-play"></span>{{ $ui['animation'] }}</a>
   @endif
   @if ($use_continue)
