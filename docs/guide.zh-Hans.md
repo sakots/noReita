@@ -2,7 +2,7 @@
 
 [日本語](../README.md) · [English](guide.en.md) · [繁體中文](guide.zh-Hant.md)
 
-noReita 是一个使用 SQLite 的绘图留言板，支持上传图片、搜索、话题标签和浏览器内绘图。随程序提供的 eda 和 monoreita 主题在首页、主题详情、发帖表单和管理界面支持日语、英语、简体中文和繁体中文。
+noReita 是一个使用 SQLite 的绘图留言板，支持上传图片、搜索、话题标签和浏览器内绘图。随程序提供的 eda 和 monoreita 主题在公开页面和管理界面支持日语、英语、简体中文、繁体中文、韩语、西班牙语和葡萄牙语。
 
 ## 安装
 
@@ -13,7 +13,7 @@ noReita 是一个使用 SQLite 的绘图留言板，支持上传图片、搜索�
 
 ## 选择语言
 
-显示语言依次取决于已保存的选择、浏览器的语言偏好和 `site.default_locale`。可在 `config.local.php` 中将 `site.default_locale` 设为 `ja`、`en`（默认）、`zh-Hans` 或 `zh-Hant`。公开页面和管理界面共用语言设置，帖子内容不会被翻译。如果已启用 `features.japanese_filter`，要接受不含日文的帖子，请关闭该选项。
+显示语言依次取决于已保存的选择、浏览器的语言偏好和 `site.default_locale`。可在 `config.local.php` 中将 `site.default_locale` 设为 `ja`、`en`（默认）、`zh-Hans`、`zh-Hant`、`ko`、`es` 或 `pt`。公开页面和管理界面共用语言设置，帖子内容不会被翻译。如果已启用 `features.japanese_filter`，要接受不含日文的帖子，请关闭该选项。
 
 ## 更新
 

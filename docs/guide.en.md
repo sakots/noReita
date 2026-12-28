@@ -2,7 +2,7 @@
 
 [日本語](../README.md) · [简体中文](guide.zh-Hans.md) · [繁體中文](guide.zh-Hant.md)
 
-noReita is a drawing message board with SQLite, image uploads, search, hashtags, and browser-based drawing tools. The bundled eda and monoreita themes support Japanese, English, Simplified Chinese, and Traditional Chinese on the main board, threads, posting forms, and administration screens.
+noReita is a drawing message board with SQLite, image uploads, search, hashtags, and browser-based drawing tools. The bundled eda and monoreita themes support Japanese, English, Simplified Chinese, Traditional Chinese, Korean, Spanish, and Portuguese on public and administration pages.
 
 ## Install
 
@@ -13,7 +13,7 @@ noReita is a drawing message board with SQLite, image uploads, search, hashtags,
 
 ## Choose a language
 
-The board uses your saved selection first, then your browser preferences, then `site.default_locale`. In `config.local.php`, set `site.default_locale` to `ja`, `en` (the default), `zh-Hans`, or `zh-Hant`. Public pages and administration share the same preference. Post content is not translated. If your installation enables `features.japanese_filter`, disable it to accept posts without Japanese text.
+The board uses your saved selection first, then your browser preferences, then `site.default_locale`. In `config.local.php`, set `site.default_locale` to `ja`, `en` (the default), `zh-Hans`, `zh-Hant`, `ko`, `es`, or `pt`. Public pages and administration share the same preference. Post content is not translated. If your installation enables `features.japanese_filter`, disable it to accept posts without Japanese text.
 
 ## Update
 
