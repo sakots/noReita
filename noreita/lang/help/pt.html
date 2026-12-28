@@ -1,0 +1,118 @@
+<p>
+  Se você mudar de página ou fechar a janela por engano, fique calmo e abra novamente a página de desenho com a mesma largura de tela. Na maioria dos casos, o desenho ainda estará lá.
+</p>
+<h2>Operação básica (as funções que vale a pena memorizar)</h2>
+<section>
+  <h3>Conceitos básicos</h3>
+  <section>
+    <p>
+      No PaintBBS, clique direito, Ctrl+clique e Alt+clique fazem a mesma coisa.<br>
+      Quase todas as operações são concluídas com um único clique ou clique direito (exceto ao usar Bézier ou copiar).
+    </p>
+  </section>
+  <h3>Barra de ferramentas</h3>
+  <section>
+    <p>
+      A maioria dos botões da barra muda de função quando você clica várias vezes.<br>
+      O clique direito percorre as funções na ordem inversa. Ele também serve para registrar o estado atual nas cores da paleta, na cor da máscara e nas ferramentas de armazenamento temporário, e para mostrar ou ocultar camadas.<br>
+      Já o clique normal recupera a cor da paleta ou o estado guardado em uma ferramenta temporária.
+    </p>
+  </section>
+  <h3>Tela</h3>
+  <p>
+    O clique direito captura uma cor.<br>
+    Clicar com o botão direito no meio de uma operação, como Bézier ou copiar, reinicia essa operação.
+  </p>
+</section>
+<h2>Operação especial (não é obrigatória, mas é prática depois que você se acostuma)</h2>
+<section>
+  <h3>Barra de ferramentas</h3>
+  <section>
+    <p>
+      Ao arrastar uma barra de valores, se você levar o ponteiro para fora dela, o valor muda mais devagar, o que permite ajustes finos. Shift+clique na paleta restaura a cor padrão.
+    </p>
+  </section>
+  <h3>Atalhos de teclado</h3>
+  <section>
+    <ul>
+      <li>+ amplia e - reduz.</li>
+      <li>Ctrl+Z ou Ctrl+U desfaz; Ctrl+Alt+Z ou Ctrl+Y refaz.</li>
+      <li>Esc reinicia copiar ou Bézier (igual ao clique direito). </li>
+      <li>Mantenha a barra de espaço pressionada e arraste a tela para rolar livremente.</li>
+      <li>Ctrl+Alt+arrastar muda a espessura da linha.</li>
+    </ul>
+  </section>
+  <h3>Uso especial da ferramenta de cópia</h3>
+  <section>
+    <p>
+      Por enquanto, só é possível mover algo entre camadas copiando ou mesclando camadas. Para mover com a cópia, selecione um retângulo na camada de origem, escolha a camada de destino e continue a cópia normalmente. Assim, o conteúdo passa de uma camada para outra.
+    </p>
+  </section>
+  <h2>Breve descrição dos botões da barra e das funções especiais</h2>
+  <section>
+    <dl>
+      <dt>Caneta (normal, aquarela, texto)</dt>
+      <dd>
+        As principais canetas de traço livre e o texto
+      </dd>
+      <dt>Caneta 2 (retícula, desfoque e outras)</dt>
+      <dd>
+        Canetas de traço livre com efeitos especiais
+      </dd>
+      <dt>Formas (círculos e retângulos)</dt>
+      <dd>
+        Formas como retângulos e círculos
+      </dd>
+      <dt>Especiais (copiar, mesclar camadas, inverter e outras)</dt>
+      <dd>
+        Para copiar, primeiro selecione uma área e depois arraste-a para movê-la e copiá-la.
+      </dd>
+      <dt>Modo de máscara (normal, máscara, máscara inversa)</dt>
+      <dd>
+        Impede que se desenhe sobre a cor registrada como máscara. A máscara inversa faz o contrário.<br>
+        Normal significa sem máscara. O clique direito muda a cor da máscara.
+      </dd>
+      <dt>Borracha (caneta de apagar, retângulo de apagar, apagar tudo)</dt>
+      <dd>
+        Pintar uma camada superior de branco esconde a camada de baixo; por isso, use esta ferramenta para apagar linhas da camada superior.<br>
+        Apagar tudo torna todos os pixels transparentes.<br>
+        Para usá-la, selecione esta ferramenta e clique na tela.
+      </dd>
+      <dt>Método de desenho (à mão livre, linha reta, curva de Bézier)</dt>
+      <dd>
+        Não serve para escolher a caneta nem a função de desenho.<br>
+        Aplica-se apenas às ferramentas de traço livre.
+      </dd>
+      <dt>Paleta de cores</dt>
+      <dd>
+        Clique para pegar uma cor. Clique direito para registrar. Shift+clique para restaurar o padrão.
+      </dd>
+      <dt>Barras RGB e barra alfa</dt>
+      <dd>
+        Permitem ajustes finos da cor e da transparência. R é vermelho, G é verde, B é azul e A é a transparência.<br>
+        Nas retículas, a barra alfa muda a densidade.
+      </dd>
+      <dt>Ferramenta de espessura da linha</dt>
+      <dd>
+        Se você mudar a espessura com a caneta de aquarela selecionada, o valor alfa passa a ser o padrão.
+      </dd>
+      <dt>Armazenamento temporário de linhas</dt>
+      <dd>
+        Clique para recuperar os dados. Clique direito para guardá-los. (O valor da máscara não é guardado.)
+      </dd>
+      <dt>Ferramenta de camadas</dt>
+      <dd>
+        O PaintBBS funciona como duas telas transparentes sobrepostas.<br>
+        Assim, você pode desenhar o contorno na camada de cima e as cores na de baixo.<br>
+        São camadas normais, então até linhas com aspecto de lápis mantêm a transparência correta.<br>
+        Clique para trocar de camada. Clique direito para mostrar ou ocultar a camada selecionada.
+      </dd>
+    </dl>
+  </section>
+  <h2>Envio do desenho</h2>
+  <section>
+    <p>
+      Quando o desenho estiver pronto, envie-o com o botão de envio. Se der certo, você irá para o URL especificado. Se falhar, aparecerá apenas um aviso e você continuará na página. O servidor pode estar só ocupado; espere um pouco e tente de novo. Nesse caso, o desenho pode ser publicado duas vezes, mas isso depende do servidor web ou do PHP.
+    </p>
+  </section>
+</section>

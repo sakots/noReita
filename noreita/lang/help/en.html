@@ -1,0 +1,118 @@
+<p>
+  If you leave the page or close the window by mistake, stay calm and reopen the drawing page with the same canvas width. In most cases your picture is still there.
+</p>
+<h2>Basic operation (the functions you should probably remember)</h2>
+<section>
+  <h3>Basics</h3>
+  <section>
+    <p>
+      In PaintBBS, right-click, Ctrl+click, and Alt+click all do the same thing.<br>
+      Most operations are completed with a single click or right-click (except when using Bezier or copy).
+    </p>
+  </section>
+  <h3>Toolbar</h3>
+  <section>
+    <p>
+      Most toolbar buttons switch between functions when you click them repeatedly.<br>
+      Right-click cycles in the opposite direction. Right-click is also used to register the current state to palette colors, mask colors, and the temporary tool slots, and to show or hide layers.<br>
+      Conversely, click to retrieve a palette color or a state stored in a temporary tool slot.
+    </p>
+  </section>
+  <h3>Canvas</h3>
+  <p>
+    Right-click to pick up a color.<br>
+    Right-clicking in the middle of an operation such as Bezier or copy resets it.
+  </p>
+</section>
+<h2>Special operation (not required, but handy once you get used to it)</h2>
+<section>
+  <h3>Toolbar</h3>
+  <section>
+    <p>
+      When you drag a value bar and move the pointer outside it, the value changes more slowly, which lets you make fine adjustments. Shift+click a palette color to restore its default.
+    </p>
+  </section>
+  <h3>Keyboard shortcuts</h3>
+  <section>
+    <ul>
+      <li>+ zooms in and - zooms out.</li>
+      <li>Ctrl+Z or Ctrl+U undoes; Ctrl+Alt+Z or Ctrl+Y redoes.</li>
+      <li>Esc resets copy or Bezier (same as right-click). </li>
+      <li>Hold the space bar and drag the canvas to scroll freely.</li>
+      <li>Ctrl+Alt+drag changes the line width.</li>
+    </ul>
+  </section>
+  <h3>Special use of the copy tool</h3>
+  <section>
+    <p>
+      At present, copying and merging layers are the only ways to move something between layers. To move by copying, select a rectangle on the source layer, switch to the destination layer, and then continue the copy as usual. This moves the selection between layers.
+    </p>
+  </section>
+  <h2>Brief description of the toolbar buttons and special functions</h2>
+  <section>
+    <dl>
+      <dt>Pen (normal pen, watercolor pen, text)</dt>
+      <dd>
+        The main freehand pens and text
+      </dd>
+      <dt>Pen 2 (tone, blur, and others)</dt>
+      <dd>
+        Freehand pens with special effects
+      </dd>
+      <dt>Shapes (circles and rectangles)</dt>
+      <dd>
+        Shapes such as rectangles and circles
+      </dd>
+      <dt>Special (copy, merge layers, flip, and others)</dt>
+      <dd>
+        With copy, select an area first, then drag it to move and copy it.
+      </dd>
+      <dt>Mask mode (normal, mask, reverse mask)</dt>
+      <dd>
+        Prevents drawing over the color registered as the mask. Reverse mask does the opposite.<br>
+        Normal means no mask. Right-click to change the mask color.
+      </dd>
+      <dt>Eraser (erase pen, erase rectangle, erase all)</dt>
+      <dd>
+        Painting an upper layer white hides the layer below it, so use this tool to erase lines on the upper layer.<br>
+        Erase all turns every pixel transparent.<br>
+        To use it, select this tool and click the canvas.
+      </dd>
+      <dt>Drawing method (freehand, straight line, Bezier curve)</dt>
+      <dd>
+        This does not select a pen or a drawing function.<br>
+        It applies only to freehand tools.
+      </dd>
+      <dt>Color palette</dt>
+      <dd>
+        Click to pick a color. Right-click to register one. Shift+click to restore the default.
+      </dd>
+      <dt>RGB bars and alpha bar</dt>
+      <dd>
+        Make fine changes to the color and transparency. R is red, G is green, B is blue, and A is transparency.<br>
+        For tones, the alpha bar changes the density.
+      </dd>
+      <dt>Line width tool</dt>
+      <dd>
+        If you change the line width while the watercolor pen is selected, the default value is set for alpha.
+      </dd>
+      <dt>Temporary line storage</dt>
+      <dd>
+        Click to retrieve data. Right-click to store it. (The mask value is not stored.)
+      </dd>
+      <dt>Layer tool</dt>
+      <dd>
+        PaintBBS works like two transparent canvases placed one on top of the other.<br>
+        This lets you draw outlines on the upper layer and colors on the lower one.<br>
+        These are normal layers, so even pencil-like lines are properly transparent.<br>
+        Click to switch layers. Right-click to show or hide the selected layer.
+      </dd>
+    </dl>
+  </section>
+  <h2>Submitting</h2>
+  <section>
+    <p>
+      When your picture is finished, submit it with the submit button. If it succeeds, you are taken to the specified URL. If it fails, you only see a message and stay on the page. The server may simply be busy, so wait a while and try again. The picture may be posted twice in this case, but that depends on the web server or PHP.
+    </p>
+  </section>
+</section>

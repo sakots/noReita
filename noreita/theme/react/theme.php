@@ -3,6 +3,6 @@
 
 return [
   'name' => 'React board',
-  'version' => '1.0.0',
+  'version' => '1.1.0',
   'extends' => 'monoreita',
 ];

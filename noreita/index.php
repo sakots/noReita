@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.15.1 lot.261229.3';
+const REITA_VER = 'v4.15.2 lot.261229.4';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -376,16 +376,13 @@ try {
 }
 
 $bundled_theme = in_array($theme_runtime['base_id'], ['eda', 'monoreita'], true);
-$localized_theme = $bundled_theme
-  && !in_array('react', array_column($theme_runtime['stylesheet_themes'], 'id'), true);
 $admin_route = array_key_exists($mode, BOARD_ADMIN_LOCALE_RETURN)
   || in_array($mode, ['admin_login', 'admin_logout', 'admin_delete', 'admin_manage',
     'admin_theme_settings', 'admin_config_save', 'admin_temporary_images_manage'], true)
   || ($mode === 'editexec' && filter_input(INPUT_POST, 'admin_edit', FILTER_VALIDATE_BOOLEAN));
 $translation = null;
-if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
-  || ($localized_theme && in_array($mode, [
-    '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'anime', 'animation_upload', 'sodane',
+if ($bundled_theme && ($admin_route || in_array($mode, [
+    'select_locale', '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'anime', 'animation_upload', 'sodane',
     'catalog', 'search', 'continue', 'contpaint', 'picrep', 'picrep_form', 'edit', 'editexec', 'del',
     'set_share_server', 'post_share_server', 'before_misskey_note', 'misskey_note_edit_form',
     'create_misskey_note_sessiondata', 'create_misskey_authrequesturl', 'misskey_success',
@@ -1602,6 +1599,7 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
     // dynamicPalette.jsの確認メッセージも、画面と同じ言語にする。
     $dat['palettes'] = 'window.paletteMessages = ' . json_encode($palette_messages, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';'
       . $initial_palette . implode('', $arr_pal);
+    $dat['paint_help'] = $palette_language->paintHelp();
     $dat['palsize'] = count($DynP) + 1;
     $dat['dynp'] = implode('', $DynP);
   }

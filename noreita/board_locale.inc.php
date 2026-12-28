@@ -77,6 +77,11 @@ final class BoardTranslation {
     return require __DIR__ . '/lang/admin/' . $this->locale . '.php';
   }
 
+  /** PaintBBSの説明書。同梱の信頼できるHTML断片を返す。 */
+  public function paintHelp(): string {
+    return (string)file_get_contents(__DIR__ . '/lang/help/' . $this->locale . '.html');
+  }
+
   /** 同梱パレットの日本語名を訳す。設置者が付けた名前はそのまま返す。 */
   public function paletteName(string $name): string {
     if ($this->locale === 'ja') return $name;

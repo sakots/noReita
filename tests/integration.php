@@ -20,6 +20,8 @@ $process = null;
 $passed = 0;
 $failed = 0;
 
+require_once dirname(__DIR__) . '/noreita/board_locale.inc.php';
+
 function integration_test(string $name, callable $test): void {
   global $passed, $failed;
   try {
@@ -363,6 +365,13 @@ PHP;
         [$status, $body] = http_request($base_url, $cookie_jar);
         if ($status !== 200 || !str_contains($body, 'id="react-board"') || is_file($failure_file)) return false;
       }
+      [$status, $body] = http_request($base_url, $cookie_jar, accept_language: 'es');
+      $ui = (new BoardTranslation('es'))->ui();
+      if ($status !== 200 || !str_contains($body, '<html lang="es">') || !str_contains($body, 'value="select_locale"')
+        || preg_match('/data-labels="([^"]+)"/', $body, $match) !== 1
+        || json_decode(html_entity_decode($match[1]), true)['threadCount'] !== $ui['react_thread_count']) return false;
+      [$status, $body] = http_request($base_url . '?mode=catalog', $cookie_jar, accept_language: 'es');
+      if ($status !== 200 || !str_contains($body, '<html lang="es">')) return false;
       [$api_status, $api_body] = http_request($origin_url . '/api.php?mode=threads', $cookie_jar);
       $items = json_decode($api_body, true)['items'] ?? [];
       if ($api_status !== 200 || array_column($items, 'id') !== [$new_id]
@@ -1868,7 +1877,7 @@ PHP;
             [$status, $body] = http_request($base_url . '?mode=search&target=all&search=%22%3Cx', $jar);
             if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, '&quot;&lt;x')) return false;
             [$status, $body] = http_request($base_url, $jar, ['mode' => 'paint', 'tools' => 'neo', 'picw' => '320', 'pich' => '330']);
-            if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, 'siihelp" lang="ja"')) return false;
+            if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, trim((new BoardTranslation($locale))->paintHelp()))) return false;
             $names = require dirname(__DIR__) . '/noreita/lang/palettes/' . $locale . '.php';
             $ui = require dirname(__DIR__) . '/noreita/lang/ui/' . $locale . '.php';
             [$status, $body] = http_request($base_url, $jar, ['mode' => 'paint', 'tools' => 'neo', 'palettes' => 'p_munsellHVC.txt', 'picw' => '320', 'pich' => '330']);

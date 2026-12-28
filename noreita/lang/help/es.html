@@ -1,0 +1,118 @@
+<p>
+  Si cambia de página o cierra la ventana por error, no se preocupe: vuelva a abrir la página de dibujo con el mismo ancho de lienzo. En la mayoría de los casos el dibujo sigue ahí.
+</p>
+<h2>Funcionamiento básico (las funciones que conviene recordar)</h2>
+<section>
+  <h3>Conceptos básicos</h3>
+  <section>
+    <p>
+      En PaintBBS, el clic derecho, Ctrl+clic y Alt+clic hacen lo mismo.<br>
+      Casi todas las operaciones se completan con un solo clic o clic derecho (salvo al usar Bézier o copiar).
+    </p>
+  </section>
+  <h3>Barra de herramientas</h3>
+  <section>
+    <p>
+      La mayoría de los botones de la barra cambian de función al pulsarlos varias veces.<br>
+      Con el clic derecho se recorren en sentido contrario. También se usa el clic derecho para guardar el estado actual en los colores de la paleta, en el color de máscara y en las herramientas de guardado temporal, y para mostrar u ocultar capas.<br>
+      Por el contrario, con un clic se recupera el color de la paleta o el estado guardado en una herramienta temporal.
+    </p>
+  </section>
+  <h3>Lienzo</h3>
+  <p>
+    Con el clic derecho se toma un color.<br>
+    Si hace clic derecho en medio de una operación como Bézier o copiar, esta se reinicia.
+  </p>
+</section>
+<h2>Funcionamiento especial (no es necesario, pero resulta cómodo con la práctica)</h2>
+<section>
+  <h3>Barra de herramientas</h3>
+  <section>
+    <p>
+      Al arrastrar una barra de valores, si saca el puntero de ella, el valor cambia más despacio, lo que permite ajustes precisos. Con Mayús+clic en la paleta, el color vuelve a su valor predeterminado.
+    </p>
+  </section>
+  <h3>Atajos de teclado</h3>
+  <section>
+    <ul>
+      <li>+ amplía y - reduce.</li>
+      <li>Ctrl+Z o Ctrl+U deshace; Ctrl+Alt+Z o Ctrl+Y rehace.</li>
+      <li>Esc reinicia copiar o Bézier (igual que el clic derecho). </li>
+      <li>Mantenga pulsada la barra espaciadora y arrastre el lienzo para desplazarlo libremente.</li>
+      <li>Ctrl+Alt+arrastrar cambia el grosor de la línea.</li>
+    </ul>
+  </section>
+  <h3>Uso especial de la herramienta de copia</h3>
+  <section>
+    <p>
+      Por ahora, solo se puede mover algo entre capas copiándolo o combinando capas. Para moverlo copiando, seleccione un rectángulo en la capa de origen, elija la capa de destino y continúe la copia como siempre. Así se mueve de una capa a otra.
+    </p>
+  </section>
+  <h2>Breve descripción de los botones de la barra y de las funciones especiales</h2>
+  <section>
+    <dl>
+      <dt>Pluma (normal, acuarela, texto)</dt>
+      <dd>
+        Las plumas principales de trazo libre y el texto
+      </dd>
+      <dt>Pluma 2 (trama, desenfoque y otras)</dt>
+      <dd>
+        Plumas de trazo libre con efectos especiales
+      </dd>
+      <dt>Formas (círculos y rectángulos)</dt>
+      <dd>
+        Formas como rectángulos y círculos
+      </dd>
+      <dt>Especiales (copiar, combinar capas, voltear y otras)</dt>
+      <dd>
+        Para copiar, primero seleccione una zona y después arrástrela para moverla y copiarla.
+      </dd>
+      <dt>Modo de máscara (normal, máscara, máscara inversa)</dt>
+      <dd>
+        Impide dibujar sobre el color registrado como máscara. La máscara inversa hace lo contrario.<br>
+        Normal significa sin máscara. Con el clic derecho se cambia el color de máscara.
+      </dd>
+      <dt>Borrador (pluma de borrar, rectángulo de borrar, borrar todo)</dt>
+      <dd>
+        Si pinta de blanco una capa superior, la capa inferior deja de verse; use esta herramienta para borrar líneas de la capa superior.<br>
+        Borrar todo convierte todos los píxeles en transparentes.<br>
+        Para usarlo, seleccione esta herramienta y haga clic en el lienzo.
+      </dd>
+      <dt>Método de dibujo (a mano, línea recta, curva Bézier)</dt>
+      <dd>
+        No sirve para elegir la pluma ni la función de dibujo.<br>
+        Solo se aplica a las herramientas de trazo libre.
+      </dd>
+      <dt>Paleta de colores</dt>
+      <dd>
+        Clic para tomar un color. Clic derecho para registrarlo. Mayús+clic para volver al valor predeterminado.
+      </dd>
+      <dt>Barras RGB y barra alfa</dt>
+      <dd>
+        Permiten ajustar con detalle el color y la transparencia. R es rojo, G es verde, B es azul y A es la transparencia.<br>
+        En las tramas, la barra alfa cambia la densidad.
+      </dd>
+      <dt>Herramienta de grosor de línea</dt>
+      <dd>
+        Si cambia el grosor con la pluma de acuarela seleccionada, el valor alfa pasa a ser el predeterminado.
+      </dd>
+      <dt>Guardado temporal de líneas</dt>
+      <dd>
+        Clic para recuperar los datos. Clic derecho para guardarlos. (No se guarda el valor de la máscara.)
+      </dd>
+      <dt>Herramienta de capas</dt>
+      <dd>
+        PaintBBS funciona como dos lienzos transparentes superpuestos.<br>
+        Así puede dibujar las líneas principales en la capa superior y los colores en la inferior.<br>
+        Son capas normales, por lo que incluso las líneas de tipo lápiz conservan bien la transparencia.<br>
+        Clic para cambiar de capa. Clic derecho para mostrar u ocultar la capa seleccionada.
+      </dd>
+    </dl>
+  </section>
+  <h2>Envío del dibujo</h2>
+  <section>
+    <p>
+      Cuando termine el dibujo, envíelo con el botón de envío. Si el envío se completa, irá a la URL indicada. Si falla, solo verá un aviso y seguirá en la página. Puede que el servidor esté simplemente ocupado: espere un poco e inténtelo de nuevo. En ese caso el dibujo podría publicarse dos veces, pero eso depende del servidor web o de PHP.
+    </p>
+  </section>
+</section>

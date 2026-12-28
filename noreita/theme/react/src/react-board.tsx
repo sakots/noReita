@@ -28,6 +28,10 @@ type ThreadsResponse = {
   pagination: Pagination;
 };
 
+type Labels = Record<
+  'loadFailed' | 'loading' | 'next' | 'pages' | 'previous' | 'replies' | 'threadCount', string
+>;
+
 const mount = document.getElementById('react-board');
 
 /** Images are always local noReita assets; keep them on the page's origin. */
@@ -55,7 +59,7 @@ function Reply({reply}: {reply: Post}) {
   </article>;
 }
 
-function Thread({thread}: {thread: Post}) {
+function Thread({thread, labels}: {thread: Post; labels: Labels}) {
   const title = thread.subject || `No.${thread.id}`;
   return <article className="react-thread">
     <div>
@@ -64,20 +68,20 @@ function Thread({thread}: {thread: Post}) {
       <div className="react-comment">{thread.comment}</div>
     </div>
     {thread.image !== null && <a href={localThreadUrl(thread.id)}><img className="react-thumbnail" src={localImageUrl(thread.image.thumbnail_url)} alt={thread.image.alt} loading="lazy" /></a>}
-    {thread.replies.length > 0 && <section className="react-replies" aria-label="返信">
+    {thread.replies.length > 0 && <section className="react-replies" aria-label={labels.replies}>
       {thread.replies.map((reply) => <Reply key={reply.id} reply={reply} />)}
     </section>}
   </article>;
 }
 
-function App({apiUrl}: {apiUrl: string}) {
+function App({apiUrl, labels}: {apiUrl: string; labels: Labels}) {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<ThreadsResponse | null>(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    setError('');
+    setFailed(false);
     setResult(null);
     fetch(`${apiUrl}?mode=threads&page=${page}`, {
       credentials: 'same-origin', signal: controller.signal, headers: {Accept: 'application/json'},
@@ -89,26 +93,26 @@ function App({apiUrl}: {apiUrl: string}) {
       })
       .catch((reason: unknown) => {
         if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
-          setError('一覧を読み込めませんでした。');
+          setFailed(true);
         }
       });
     return () => controller.abort();
   }, [apiUrl, page]);
 
-  if (error !== '') return <p className="react-error" role="alert">{error}</p>;
-  if (result === null) return <p>読み込み中…</p>;
+  if (failed) return <p className="react-error" role="alert">{labels.loadFailed}</p>;
+  if (result === null) return <p>{labels.loading}</p>;
   const {items, pagination} = result;
   return <>
-    <p>{pagination.total}件のスレッド</p>
-    <section className="react-board-list">{items.map((thread) => <Thread key={thread.id} thread={thread} />)}</section>
-    <nav className="react-pagination" aria-label="ページ移動">
-      <button type="button" disabled={pagination.page <= 1} onClick={() => setPage(page - 1)}>前へ</button>
+    <p>{labels.threadCount.replace('{count}', String(pagination.total))}</p>
+    <section className="react-board-list">{items.map((thread) => <Thread key={thread.id} thread={thread} labels={labels} />)}</section>
+    <nav className="react-pagination" aria-label={labels.pages}>
+      <button type="button" disabled={pagination.page <= 1} onClick={() => setPage(page - 1)}>{labels.previous}</button>
       <span>{pagination.page} / {pagination.total_pages}</span>
-      <button type="button" disabled={pagination.page >= pagination.total_pages} onClick={() => setPage(page + 1)}>次へ</button>
+      <button type="button" disabled={pagination.page >= pagination.total_pages} onClick={() => setPage(page + 1)}>{labels.next}</button>
     </nav>
   </>;
 }
 
-if (mount !== null && mount.dataset.apiUrl !== undefined) {
-  createRoot(mount).render(<App apiUrl={mount.dataset.apiUrl} />);
+if (mount !== null && mount.dataset.apiUrl !== undefined && mount.dataset.labels !== undefined) {
+  createRoot(mount).render(<App apiUrl={mount.dataset.apiUrl} labels={JSON.parse(mount.dataset.labels) as Labels} />);
 }

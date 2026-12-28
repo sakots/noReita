@@ -51,5 +51,15 @@ foreach (array_diff(array_keys(BoardLocale::LABELS), ['ja']) as $locale) {
   }
   if ($translation->paletteName('My palette') !== 'My palette') $failed = true;
 }
+// 説明書は、文だけを訳してHTMLの構造をそろえる。
+$help_tags = null;
+foreach (array_keys(BoardLocale::LABELS) as $locale) {
+  preg_match_all('/<[^>]+>/', (new BoardTranslation($locale))->paintHelp(), $tags);
+  $help_tags ??= $tags[0];
+  if ($tags[0] === [] || $tags[0] !== $help_tags) {
+    fwrite(STDERR, "help/$locale: HTML structure differs from Japanese\n");
+    $failed = true;
+  }
+}
 if ($failed) exit(1);
 echo "Translation catalogs: matched keys and placeholders in all locales.\n";
