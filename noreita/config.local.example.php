@@ -50,6 +50,8 @@ return [
     'image_upload' => false,
     // PaintBBS NEOをGitHub API経由でmasterの最新版から読み込みます。falseで同梱・ミラーURLを使います。
     'neo_github_api' => false,
+    // 開発中のShiPainter NEOを試す場合だけtrueにします。
+    'shipainter_neo' => false,
     // 直接アップロード画像をWebPへ変換します。GDがWebP非対応の場合は元形式で保存されます。
     'upload_webp' => true,
     // 日記モードでは新規投稿を管理者ログイン中の利用者だけに限定します。
@@ -58,6 +60,11 @@ return [
     'diary_allow_public_replies' => true,
     // 本文中の外部リンクをOGPリンクカードとして表示します。
     'external_link_preview' => true,
+  ],
+
+  'paths' => [
+    // ShiPainter NEOの配備先を変更する場合は末尾に「/」を付けて指定します。
+    // 'shipainter_neo' => 'https://oekakibbs.moe/apps/sneo/',
   ],
 
   'debug' => [

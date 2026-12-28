@@ -43,6 +43,7 @@
           <label for="tools">ツール</label>
           <select name="tools" class="continue-tools">
             <option value="neo">PaintBBS NEO</option>
+            @if (!empty($use_shipainter_neo))<option value="sneo">ShiPainter NEO</option>@endif
             @if ($use_chicken)<option value="chicken">ChickenPaint</option> @endif
             @if ($use_klecks)<option value="klecks">Klecks</option> @endif
             @if ($use_tegaki)<option value="tegaki">Tegaki</option> @endif

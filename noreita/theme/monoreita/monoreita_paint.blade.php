@@ -5,10 +5,13 @@
     <title>{{$board_title}}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('components.monoreita_headCss')
-    <script src="{{$shared_js_path}}neoLoader.js?{{$stime}}" charset="utf-8"></script>
-    <!-- アプレットフィット -->
-    <script src="{{$shared_js_path}}appFit.js?{{$stime}}" charset="utf-8"></script>
-    <!-- アプレットフィットここまで -->
+    @if (isset($shipainter_neo_params))
+      <link rel="stylesheet" href="{{$shipainter_neo_dir}}s-neo.css">
+      <script src="{{$shipainter_neo_dir}}s-neo.js" defer></script>
+    @else
+      <script src="{{$shared_js_path}}neoLoader.js?{{$stime}}" charset="utf-8"></script>
+      <script src="{{$shared_js_path}}appFit.js?{{$stime}}" charset="utf-8"></script>
+    @endif
     @include('components.monoreita_customCss')
   </head>
   <body id="paintmode">
@@ -29,6 +32,15 @@
       <hr>
     </header>
     <main>
+      @if (isset($shipainter_neo_params))
+        <section id="appstage">
+          <div class="neo-applet-paintbbs" data-width="{{$w}}" data-height="{{$h}}">
+            @foreach ($shipainter_neo_params as $name => $value)
+              <param name="{{$name}}" value="{{$value}}">
+            @endforeach
+          </div>
+        </section>
+      @else
       <!-- 動的パレットスクリプト -->
       <script>
         // パレットデータの初期化
@@ -110,15 +122,18 @@
           @include('components.monoreita_dynamicPalette') <!-- 動的パレット -->
         </div>
       </section>
+      @endif
       <section>
         <div class="thread">
           <hr>
           @include('components.monoreita_timer') <!-- タイマー -->
         </div>
       </section>
+      @if (!isset($shipainter_neo_params))
       <section>
         @include('components.monoreita_siiHelp') <!-- ヘルプ -->
       </section>
+      @endif
     </main>
     <footer id="footer">
       @include('components.monoreita_footerCopy')

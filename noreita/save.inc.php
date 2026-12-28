@@ -13,6 +13,7 @@ final class PaintSaveCapacityException extends RuntimeException {}
 final class PaintSaveRequestGuard {
   private const FILE_FIELDS = [
     'neo' => ['picture', 'pch'],
+    'sneo' => ['picture'],
     // LitaChix/ChickenPaintはPNG・.chiに加えて、編集済みパレットをswatchesとして送信する。
     'chi' => ['picture', 'chibifile', 'swatches'],
     'klecks' => ['picture', 'psd'],
@@ -164,7 +165,7 @@ class image_save{
   $this->en = ApplicationBootstrap::english();
 
   $request_tool = (string)filter_input_data('GET', 'tool');
-  $this->error_type = $request_tool === 'neo' ? 'neo' : ($request_tool === 'chi' ? 'chi' : $request_tool);
+  $this->error_type = $request_tool === 'sneo' ? 'neo' : $request_tool;
   try {
     PaintSaveRequestGuard::assertWithinLimits(
       $_SERVER,
@@ -209,14 +210,14 @@ class image_save{
     exit;
 
   }
-  public function save_neo(): void {
+  public function save_paintbbs(string $tool): void {
 
     $this->error_type="neo";
 
     $sendheader = (string)filter_input_data('POST','header');
 
     $sendheader = str_replace("&amp;", "&", $sendheader);
-    $this->tool = 'neo';
+    $this->tool = $tool;
     
     //拡張ヘッダから情報を取得    
     /** @var array<string,string> $u */
@@ -232,7 +233,7 @@ class image_save{
 
     $this->check_security();
     $this->move_uploaded_image();
-    $this->move_uploaded_pch();
+    if ($tool === 'neo') $this->move_uploaded_pch();
     $this->put_user_dat();
 
     echo "ok";

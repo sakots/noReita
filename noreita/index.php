@@ -212,6 +212,7 @@ $dat['use_chicken'] = Config::bool('features.chickenpaint');
 $dat['use_klecks'] = Config::bool('features.klecks');
 $dat['use_tegaki'] = Config::bool('features.tegaki');
 $dat['use_axnos'] = Config::bool('features.axnos');
+$dat['use_shipainter_neo'] = PaintController::shiPainterNeoEnabled();
 
 $dat['select_palettes'] = Config::bool('features.select_palettes');
 $dat['pallets_dat'] = Config::array("drawing.palettes");
@@ -470,6 +471,12 @@ switch ($mode) {
   case 'del':
     delmode($application_context); return;
   case 'saveimage': // 画像保存
+    if (filter_input(INPUT_GET, 'tool') === 'sneo' && !$dat['use_shipainter_neo']) {
+      http_response_code(403);
+      header('Content-Type: text/plain; charset=UTF-8');
+      echo "error\nShiPainter NEO is not enabled.";
+      return;
+    }
     return save_image();
   case 'animation_upload': // 動画ファイルをPNGと組にして一時保存
     animation_upload($application_context); return;
@@ -1468,6 +1475,10 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
   } else {
     $tool = "neo";
   }
+  if ($tool === 'sneo' && !$dat['use_shipainter_neo']) {
+    render_error($context, $en ? 'ShiPainter NEO is not enabled.' : 'ShiPainter NEO は有効になっていません。', 403);
+    return;
+  }
   $dat['tool'] = $tool;
 
   $picw = filter_input(INPUT_POST, 'picw', FILTER_VALIDATE_INT);
@@ -1512,7 +1523,7 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
 
   //続きから
   if ($continuation_type !== '') {
-    $ctype = filter_input(INPUT_POST, 'ctype');
+    $ctype = $tool === 'sneo' ? 'img' : filter_input(INPUT_POST, 'ctype');
     $type = $continuation_type;
 
     // 動画ファイルの存在をチェックしてctypeを自動設定
@@ -1557,55 +1568,35 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
   }
   $dat['security_url'] = Config::string('security.failure_url');
 
-  //パレット設定
-  //初期パレット
-  $lines = array();
-  $initial_palette = 'Palettes[0] = "#000000\n#FFFFFF\n#B47575\n#888888\n#FA9696\n#C096C0\n#FFB6FF\n#8080FF\n#25C7C9\n#E7E58D\n#E7962D\n#99CB7B\n#FCECE2\n#F9DDCF";';
-  foreach (Config::array("drawing.palettes") as $p_value) {
-    if ($p_value[1] == filter_input(INPUT_POST, 'palettes')) { // キーと入力された値が同じなら
-      $set_palettec = $p_value[1];
-      setcookie("palettec", $set_palettec, time() + (86400 * Config::int('board.cookie_days'))); // Cookie保存
-      if (is_array($p_value)) {
-        $lines = file($p_value[1]);
-      } else {
-        $lines = file($p_value);
+  if ($tool !== 'sneo') {
+    //パレット設定
+    $lines = [];
+    $initial_palette = 'Palettes[0] = "#000000\n#FFFFFF\n#B47575\n#888888\n#FA9696\n#C096C0\n#FFB6FF\n#8080FF\n#25C7C9\n#E7E58D\n#E7962D\n#99CB7B\n#FCECE2\n#F9DDCF";';
+    foreach (Config::array('drawing.palettes') as $p_value) {
+      if ($p_value[1] == filter_input(INPUT_POST, 'palettes')) {
+        setcookie('palettec', $p_value[1], time() + (86400 * Config::int('board.cookie_days')));
+        if (is_array($p_value)) {
+          $lines = file($p_value[1]);
+        } else {
+          $lines = file($p_value);
+        }
+        break;
       }
-      break;
     }
+
+    $DynP = [];
+    $arr_pal = [];
+    foreach ($lines as $i => $line) {
+      $line = charconvert(str_replace(["\r", "\n", "\t"], '', $line));
+      list($pid, $pname, $pal[0], $pal[2], $pal[4], $pal[6], $pal[8], $pal[10], $pal[1], $pal[3], $pal[5], $pal[7], $pal[9], $pal[11], $pal[12], $pal[13]) = explode(',', $line);
+      $DynP[] = '<option>' . $pname . '</option>';
+      ksort($pal);
+      $arr_pal[] = 'Palettes[' . ($i + 1) . '] = "#' . implode('\n#', $pal) . '";';
+    }
+    $dat['palettes'] = $initial_palette . implode('', $arr_pal);
+    $dat['palsize'] = count($DynP) + 1;
+    $dat['dynp'] = implode('', $DynP);
   }
-
-  //お絵かきリプ
-  $dat['resto'] = $reply_to;
-
-  $datmode = NULL;
-
-  $pal = array();
-  $DynP = array();
-  $p_cnt = 0;
-  $arr_pal=[];
-  foreach ($lines as $i => $line) {
-    $line = charconvert(str_replace(["\r", "\n", "\t"], "", $line));
-    list($pid, $pname, $pal[0], $pal[2], $pal[4], $pal[6], $pal[8], $pal[10], $pal[1], $pal[3], $pal[5], $pal[7], $pal[9], $pal[11], $pal[12], $pal[13]) = explode(",", $line);
-    $DynP[] = $pname;
-    $p_cnt = $i + 1;
-    $palettes = 'Palettes[' . $p_cnt . '] = "#';
-    ksort($pal);
-    $palettes .= implode('\n#', $pal);
-    $palettes .= '";';
-    $arr_pal[$i] = $palettes;
-  }
-  $user_palette_i = $initial_palette . implode('', $arr_pal);
-  $dat['palettes'] = $user_palette_i;
-
-  $count_dyn_p = count($DynP) + 1;
-
-  $dat['palsize'] = $count_dyn_p;
-
-  $arr_dyn_p=[];
-  foreach ($DynP as $p) {
-    $arr_dyn_p[] = '<option>' . $p . '</option>';
-  }
-  $dat['dynp'] = implode('', $arr_dyn_p);
 
   if ($ctype == 'pch' || $ctype == 'spch') {
     $pchfile = filter_input(INPUT_POST, 'pch');
@@ -1681,14 +1672,25 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
     //新規投稿
     $dat['mode'] = 'piccom';
   }
-  //出力
-  if ($tool === 'chicken' || $tool === 'klecks' || $tool === 'tegaki' || $tool === 'axnos') {
-    echo $template_engine->render(PAINTFILE_BE, $dat);
-  } elseif ($tool === 'shi' || $tool === 'neo') {
-    echo $template_engine->render(PAINTFILE, $dat);
-  } else {
-    echo $template_engine->render(PAINTFILE, $dat);
+  if ($tool === 'sneo') {
+    $dat['shipainter_neo_dir'] = Config::string('paths.shipainter_neo');
+    $exit = $dat['self'] . '?mode=' . $dat['mode'] . '&stime=' . $dat['stime'];
+    if ($reply_to !== null) $exit .= '&resto=' . $reply_to;
+    $dat['shipainter_neo_params'] = [
+      'image_width' => $picw,
+      'image_height' => $pich,
+      'undo' => $dat['undo'],
+      'undo_in_mg' => $dat['undo_in_mg'],
+      'neo_send_with_formdata' => 'true',
+      'neo_validate_exact_ok_text_in_response' => 'true',
+      'url_save' => $dat['self'] . '?mode=saveimage&tool=sneo',
+      'url_exit' => $exit,
+      'send_header' => 'usercode=' . $usercode . ($reply_to !== null ? '&resto=' . $reply_to : ''),
+    ];
+    if (isset($dat['imgfile'])) $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
   }
+  $paint_template = in_array($tool, ['chicken', 'klecks', 'tegaki', 'axnos'], true) ? PAINTFILE_BE : PAINTFILE;
+  echo $template_engine->render($paint_template, $dat);
 }
 
 //アニメ再生
@@ -3010,7 +3012,8 @@ function save_image(): void {
   header('Content-type: text/plain');
   switch($tool){
     case "neo":
-      $image_save->save_neo();
+    case "sneo":
+      $image_save->save_paintbbs($tool);
       break;
     case "chi":
       $image_save->save_chickenpaint();

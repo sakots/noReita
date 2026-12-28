@@ -774,6 +774,58 @@ PHP;
       && str_contains($new_paint_body, 'image_width:320')
       && str_contains($new_paint_body, 'image_height:330');
   });
+  integration_test('ShiPainter NEO is opt-in and hands off saved PNGs to the post form', static function () use (
+    $root, $webroot, $base_url
+  ): bool {
+    $config_file = $webroot . '/config.local.php';
+    $config_source = (string)file_get_contents($config_file);
+    $settings = require $config_file;
+    $cookies = $root . '/shipainter-neo-cookies.txt';
+    $picture = $root . '/shipainter-neo.png';
+    imagepng(imagecreatetruecolor(2, 2), $picture);
+    $start = ['mode' => 'paint', 'tools' => 'sneo', 'picw' => '320', 'pich' => '330'];
+    $save_url = $base_url . '?mode=saveimage&tool=sneo';
+    $save = ['header' => 'stime=' . time(), 'picture' => new CURLFile($picture, 'image/png')];
+    $write_settings = static function (array $values) use ($config_file): void {
+      if (file_put_contents($config_file, '<?php return ' . var_export($values, true) . ';') === false) {
+        throw new RuntimeException('Could not update the ShiPainter NEO test configuration.');
+      }
+    };
+    try {
+      [$disabled_start] = http_request($base_url, $cookies, $start);
+      [$disabled_save] = http_request($save_url, $cookies, $save);
+      if ($disabled_start !== 403 || $disabled_save !== 403) return false;
+
+      $settings['features']['shipainter_neo'] = true;
+      $settings['paths']['temporary'] = 'shipainter-test-tmp/';
+      foreach (['eda', 'monoreita'] as $theme) {
+        $settings['paths']['theme'] = $theme;
+        $write_settings($settings);
+        [$index_status, $index_body] = http_request($base_url, $cookies);
+        [$paint_status, $paint_body] = http_request($base_url, $cookies, $start);
+        if ($index_status !== 200 || !str_contains($index_body, '>ShiPainter NEO</option>')
+          || $paint_status !== 200 || !str_contains($paint_body, 'https://oekakibbs.moe/apps/sneo/s-neo.js')
+          || !str_contains($paint_body, 'https://oekakibbs.moe/apps/sneo/s-neo.css')
+          || !str_contains($paint_body, 'name="image_width" value="320"')
+          || str_contains($paint_body, 'neoLoader.js')) return false;
+      }
+      [$extra_file_status] = http_request($save_url, $cookies, $save + ['pch' => new CURLFile($picture)]);
+      [$save_status, $save_body] = http_request($save_url, $cookies, $save, ajax: true);
+      [$form_status, $form_body] = http_request($base_url . '?mode=piccom', $cookies);
+      $metadata = '';
+      foreach (glob($webroot . '/shipainter-test-tmp/*.dat') ?: [] as $file) {
+        if (str_contains((string)file_get_contents($file), "\tsneo\t")) {
+          $metadata = basename($file, '.dat');
+          break;
+        }
+      }
+      return $extra_file_status === 400 && $save_status === 200 && $save_body === 'ok'
+        && $form_status === 200 && $metadata !== ''
+        && str_contains($form_body, 'name="picfile" value="' . $metadata . '.png"');
+    } finally {
+      file_put_contents($config_file, $config_source);
+    }
+  });
   $session_id = cookie_value($cookie_jar, 'noreita_session');
   $token = $session_id === null ? '' : hash('sha256', $session_id);
   [$trip_get_status] = http_request($base_url . '?mode=trip_preview', $cookie_jar);
