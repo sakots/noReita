@@ -1,6 +1,7 @@
 /* React public-board theme. Parent templates are used outside the top page. */
-:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-body { margin: 0; background: Canvas; color: CanvasText; }
+/* 親テーマの画面の配色は変えない。 */
+:root:has(.react-board-shell) { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body:has(.react-board-shell) { margin: 0; background: Canvas; color: CanvasText; }
 .react-board-shell { max-width: 960px; margin: auto; padding: 1rem; }
 .react-board-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid color-mix(in srgb, CanvasText 25%, transparent); }
 .react-board-header h1 { font-size: 1.4rem; }
