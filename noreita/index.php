@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.14.19 lot.261228.3';
+const REITA_VER = 'v4.14.20 lot.261229.1';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -387,7 +387,7 @@ $admin_route = array_key_exists($mode, BOARD_ADMIN_LOCALE_RETURN)
 $translation = null;
 if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
   || ($localized_theme && in_array($mode, [
-    '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'animation_upload', 'sodane',
+    '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'anime', 'animation_upload', 'sodane',
   ], true))) {
   $translation = new BoardTranslation(BoardLocale::resolve(Config::string('site.default_locale')));
   if ($mode !== 'paint') {
@@ -1694,6 +1694,7 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       'neo_record_steps' => $anime && Config::bool('features.animation') ? 'true' : 'false',
       'neo_max_pch' => (string)(Config::int('limits.paint_work_kb') / 1024),
     ];
+    if (isset($dat['ui_locale'])) $dat['shipainter_neo_params']['neo_language'] = $dat['ui_locale'];
     if (isset($dat['imgfile'])) {
       $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
       $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';

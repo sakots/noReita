@@ -50,6 +50,7 @@
         <param name="image_height" value="{{ pich }}">
         <param name="pch_file" value="{{ path }}{{ pchfile }}">
         <param name="speed" value="{{ speed }}">
+        {% if ui_locale is defined %}<param name="neo_language" value="{{ ui_locale }}">{% endif %}
       </div>
       {% else %}
       <div class="app">
