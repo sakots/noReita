@@ -1,6 +1,6 @@
 # noReita
 
-[English](docs/guide.en.md) · [简体中文](docs/guide.zh-Hans.md) · [繁體中文](docs/guide.zh-Hant.md)
+日本語 · [English](docs/en/README.md) · [简体中文](docs/zh-Hans/README.md) · [繁體中文](docs/zh-Hant/README.md) · [한국어](docs/ko/README.md) · [Español](docs/es/README.md) · [Português](docs/pt/README.md)
 
 ![php](https://img.shields.io/badge/php-%3E%3D8.2-green.svg)
 
@@ -48,6 +48,7 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 - カタログ・検索結果・描画画面・動画・続きから描く・編集・共有の画面も、選んだ言語で表示し、HTMLの`lang`もその言語になるように変更
 - monoreitaテーマで、動画の再生画面を開けない問題を修正
 - AXNOS Paintを、日本語以外の言語では英語で表示するように変更
+- READMEと、使い方・設置・更新などの資料に、英語・簡体字中国語・繁体字中国語・韓国語・スペイン語・ポルトガル語を追加
 
 ### [2026/12/29] v4.14.20
 
@@ -312,7 +313,7 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 - 画像のaltテキストを入力する機能を追加
 
-### [2029/09/09] v4.8.0
+### [2026/09/09] v4.8.0
 
 - configで`<head>`内にGoogleアナリティクスなどのスクリプトを指定する機能を追加
 - 管理画面からconfigを設定する機能を追加

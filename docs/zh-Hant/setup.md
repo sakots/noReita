@@ -1,0 +1,34 @@
+# 安裝 noReita
+
+[日本語](../setup.md) · [English](../en/setup.md) · [简体中文](../zh-Hans/setup.md) · 繁體中文 · [한국어](../ko/setup.md) · [Español](../es/setup.md) · [Português](../pt/setup.md)
+
+本文是為要全新安裝留言板的人所寫的步驟。既有的留言板請使用[更新步驟](update.md)。
+
+1. 在[系統需求](requirements.md)中確認 PHP 8.2 以上、必要的擴充套件、SQLite 版本，以及拒絕存取的設定。
+2. 解壓縮[最新版本](https://github.com/sakots/noReita/releases/latest)的發行檔案，將其中的 `noreita/` 上傳到伺服器。隱藏檔案 `.htaccess` 也請一併傳送。發行檔案已包含 PHP 的相依函式庫。
+3. 將 `noreita/config.local.example.php` 複製為 `config.local.php`。請勿直接修改作為發行預設值的 `config.php`。至少要設定管理員密碼，以及結尾加上 `/` 的公開網址。
+
+```php
+<?php
+return [
+  'admin' => ['password' => '不易猜測的管理員密碼'],
+  'site' => ['base_url' => 'https://example.com/noreita/'],
+];
+```
+
+4. 開啟留言板，確認可以測試發文、可以登入管理畫面，並且[無法透過 HTTP 取得非公開的檔案與目錄](requirements.md)。
+
+## 營運設定
+
+- **繪圖應用程式：** 預設會載入位於 [oekakibbs.moe/apps/](https://oekakibbs.moe/apps/) 的應用程式。若要變更存放位置，請修改 `config.local.php` 的 `paths`。
+- **上傳圖片與繪圖動畫：** 以 `features.image_upload` 設定啟用或停用，以 `features.upload_webp` 設定是否轉換為 WebP。一般圖片的上限為 `limits.upload_kb`、`limits.image_width`、`limits.image_height`，縮小後尺寸的上限為 `limits.upload_resize_width` 與 `limits.upload_resize_height`。繪圖動畫、產生的 PNG 與整個請求，則分別套用 `limits.paint_work_kb`、`limits.paint_image_kb`、`limits.paint_request_kb`。
+- **日記模式：** 啟用 `features.diary_mode` 後，只有管理員可以發表新主題。可用 `features.diary_allow_public_replies` 選擇是否允許一般使用者回覆。
+- **佈景主題與配色：** 以 `paths.theme` 選擇佈景主題。使用 eda 時，可從管理畫面的「佈景主題配色」儲存配色。使用預設的 eda 時，`noreita/theme/eda/theme_settings.db` 會在初次啟動時建立，因此 PHP 需要對佈景主題目錄具有寫入權限。請禁止透過 HTTP 存取此資料庫；檔案的預設權限為 `0600`。
+
+## 試用 ShiPainter NEO
+
+此工具仍在開發中，因此預設為停用。請在測試用的留言板上，於 `config.local.php` 的 `features` 加入 `'shipainter_neo' => true`。預設會載入 `https://oekakibbs.moe/apps/sneo/` 的 `s-neo.js` 與 `s-neo.css`。若要使用其他部署位置，請在 `paths.shipainter_neo` 指定結尾為 `/` 的目錄。
+
+在留言板選擇 **ShiPainter NEO** 進行繪圖，再從工具的「投稿」前往留言板的發文表單。請附上內文發文，並確認圖片的使用工具顯示為 **ShiPainter NEO**。也可用於回覆中的繪圖，以及從靜態圖片繼續繪畫。圖層會以 `.npch` 儲存在與圖片相同的位置，並可透過「繼續繪畫」還原（ShiPainterNEO 1.0.0α9 以後）。由於其中也包含隱藏的圖層，取得檔案的人可以看到這些圖層。若合計超過 `limits.paint_work_kb`，會詢問是否只發布圖片。啟用「錄製動畫」後繪圖，繪製過程也會存入 `.npch`，並可從文章的「動畫」播放。中途擦掉的圖畫也會留在過程中。若僅繪製過程就超過上限，會詢問是否排除過程後發布。在已啟用繪圖最低點擊次數或時間限制的留言板上，由於無法遵守這些限制，因此不能選用。
+
+開始營運後，也請查看[備份步驟](backup.md)。

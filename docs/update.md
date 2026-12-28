@@ -1,5 +1,7 @@
 # 更新手順 / update
 
+日本語 · [English](en/update.md) · [简体中文](zh-Hans/update.md) · [繁體中文](zh-Hant/update.md) · [한국어](ko/update.md) · [Español](es/update.md) · [Português](pt/update.md)
+
 新しいリリースへ安全に更新する方法です
 
 ## 更新前にバックアップするもの・上書きしてはいけないもの
@@ -88,7 +90,7 @@ Gitで更新する場合、旧版で未追跡だった`noreita/config.php`が残
 
 ## DB移行スクリプトが必要なバージョン
 
-v2からv3系統への更新では、先に`noreita_db2_to_3.php`を実行してください。
+v2からv3系統への更新では、先に`plugins/noreita_db2_to_3.php`を実行してください。
 
 v3以降のデータベースにはスキーマバージョンが記録され、noReita起動時に必要な更新が順番に適用されます。更新が必要な場合は、処理前に`backup/`ディレクトリへSQLiteデータベースのバックアップが自動作成されます。たとえば、画像の説明を保存する`image_alt`列の追加も起動時に自動適用されるため、掲示板管理者がSQLを実行する必要はありません。
 

@@ -1,5 +1,7 @@
 # noReitaの使い方
 
+日本語 · [English](en/usage.md) · [简体中文](zh-Hans/usage.md) · [繁體中文](zh-Hant/usage.md) · [한국어](ko/usage.md) · [Español](es/usage.md) · [Português](pt/usage.md)
+
 同梱テーマ eda・monoreita を前提に説明します。表示される機能は掲示板の設定や投稿の状態によって変わります。
 
 ## 閲覧・検索
