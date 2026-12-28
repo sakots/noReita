@@ -4,7 +4,7 @@ return [
   'format' => 1,
   'id' => 'monoreita',
   'name' => 'monoreita',
-  'version' => 'lot.261228.1',
+  'version' => 'lot.261228.2',
   'engine' => 'blade',
   'requires' => [
     'php' => '8.2.0',
