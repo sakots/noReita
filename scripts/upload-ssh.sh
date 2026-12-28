@@ -49,8 +49,8 @@ if [[ ! $key_name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || $key == *\"* || $key == *$
   printf 'Specify a readable private key by filename in ~/.ssh/.\n' >&2
   exit 2
 fi
-if [[ ! -d $source_dir || ! -f $source_dir/index.php || ! -f $source_dir/vendor/autoload.php ]]; then
-  printf 'Source must contain index.php and vendor/autoload.php: %s\n' "$source_dir" >&2
+if [[ ! -d $source_dir || ! -f $source_dir/index.php || ! -f $source_dir/config.php || ! -f $source_dir/vendor/autoload.php ]]; then
+  printf 'Source must contain index.php, config.php and vendor/autoload.php: %s\n' "$source_dir" >&2
   exit 2
 fi
 source_dir=$(cd -- "$source_dir" && pwd -P)
@@ -94,7 +94,7 @@ for index in "${!targets[@]}"; do
     destination_label=$destination
   fi
   printf '\n==> %s\n' "$destination_label"
-  if ! rsync -rt -s --itemize-changes "${mode[@]}" "${filters[@]}" \
+  if ! rsync -rt -s --checksum --itemize-changes "${mode[@]}" "${filters[@]}" \
     -e "$transport" -- "$source_dir/" "$destination"; then
     printf 'Upload failed: %s\n' "$destination_label" >&2
     failed=1

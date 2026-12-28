@@ -33,7 +33,8 @@ bash scripts/upload-ssh.sh deploy_key /path/to/noReita/noreita \
 鍵は `~/.ssh/deploy_key` を使用します。`board2` は `~/.ssh/config` の `Host` 名も指定できます。
 最初は変更内容を表示するだけです。確認後、実際に転送するには `upload-ssh.sh` の直後に
 `--apply` を追加します。転送先の余分なファイルは削除せず、ローカル設定、DB、既定の
-運用データ用ディレクトリは転送しません。配布用の `.htaccess` は転送します。
+運用データ用ディレクトリは転送しません。配布用の `.htaccess` と `config.php` は転送します。
+ファイルの内容を比較するため、サイズと更新日時が同じでも内容が異なれば更新します。
 
 引数を省略する場合は `~/.ssh/noreita-upload.txt` に鍵のファイル名と転送先を保存します。
 最初の有効行は鍵のファイル名、以降は1行に1つの転送先です。
