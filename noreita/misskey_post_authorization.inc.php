@@ -9,7 +9,7 @@ final class MisskeyPostAuthorization {
 
   public static function assertFeatureEnabled(ApplicationContext $context): void {
     if (!Config::bool('features.misskey_note')) {
-      render_error($context, $context->english ? 'Misskey sharing is disabled.' : 'Misskey連携は無効です。', 404);
+      render_error($context, board_message($context, 'error.misskey.disabled'), 404);
     }
   }
 

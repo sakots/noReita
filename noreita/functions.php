@@ -1,5 +1,5 @@
 <?php
-const FUNCTIONS_VER = 20260807;
+const FUNCTIONS_VER = 20261229;
 
 // 文字コード変換
 function charconvert(string $str): string {
@@ -69,7 +69,7 @@ function calcPtime(int $psec, ?BoardTranslation $translation = null): string {
   foreach (['days' => $D, 'hours' => $H, 'minutes' => $M, 'seconds' => $S] as $unit => $count) {
     if ($count) $parts[] = $translation->message('duration_' . $unit, ['count' => $count]);
   }
-  return implode($translation->locale === 'en' ? ' ' : '', $parts);
+  return implode(in_array($translation->locale, ['en', 'ko', 'es', 'pt'], true) ? ' ' : '', $parts);
 }
 /**
  * ファイルがあれば削除
@@ -241,23 +241,10 @@ function zero_check($str): bool {
 }
 
 // ファイル存在チェック
-function check_file(string $path, bool $english): void {
-  $msg = initial_error_message($english);
-
-  if (!is_file($path)){
-    die(h(basename($path)) . $msg['001']);
-  }
-  if (!is_readable($path)){
-    die(h(basename($path)) . $msg['002']);
-  }
-}
-
-function initial_error_message(bool $english): array {
-  return [
-    '001' => $english ? ' does not exist.' : 'がありません。',
-    '002' => $english ? ' is not readable.' : 'を読めません。',
-    '003' => $english ? ' is not writable.' : 'を書けません。',
-  ];
+function check_file(string $path, BoardTranslation $translation): void {
+  $file = ['file' => basename($path)];
+  if (!is_file($path)) die(h($translation->message('error.setup.file_missing', $file)));
+  if (!is_readable($path)) die(h($translation->message('error.setup.file_unreadable', $file)));
 }
 
 function switch_tool(string $tool): string {

@@ -2,7 +2,7 @@
 //Petit Note (c)さとぴあ @satopian 2021-2025 MIT License
 //https://paintbbs.sakura.ne.jp/
 
-const SAVE_INC_VER = 20260820; //save.inc.phpのバージョン
+const SAVE_INC_VER = 20261229; //save.inc.phpのバージョン
 
 final class PaintSaveCapacityException extends RuntimeException {}
 
@@ -150,10 +150,12 @@ final class PaintSaveRequestGuard {
 class image_save{
 
   /** @var int|string */
-  private $security_timer,$imgfile,$en,$count,$errtext,$session_usercode;
+  private $security_timer,$imgfile,$count,$errtext,$session_usercode;
   /** @var int|string */
   private $tool,$repcode,$stime,$resto,$timer,$error_type,$hide_animation,$pmax_w,$pmax_h,$usercode_header;
   
+  private BoardTranslation $translation;
+
   function __construct(int $security_timer = 0, int $pmax_w = 0, int $pmax_h = 0){
   $this->security_timer = $security_timer;
   $this->pmax_w = $pmax_w;
@@ -162,7 +164,7 @@ class image_save{
     redirect("./");
   }
 
-  $this->en = ApplicationBootstrap::english();
+  $this->translation = BoardTranslation::forRequest();
 
   $request_tool = (string)filter_input_data('GET', 'tool');
   $this->error_type = $request_tool === 'sneo' ? 'neo' : $request_tool;
@@ -178,7 +180,7 @@ class image_save{
     );
   } catch (PaintSaveCapacityException $e) {
     $this->error_msg(
-      $this->en ? $e->getMessage() : ($e->getCode() === 413 ? 'お絵描き保存データの容量が大きすぎます。' : 'お絵描き保存リクエストが不正です。'),
+      $e->getCode() === 413 ? 'error.paint_save.too_large' : 'error.paint_save.request_invalid',
       $e->getCode() ?: 400
     );
   }
@@ -265,7 +267,7 @@ class image_save{
     if(isset($_SERVER['HTTP_ORIGIN']) || isset($_SERVER['HTTP_REFERER'])) {
       return;
     }
-    $this->error_msg($this->en ? "The post has been rejected." : "拒絶されました。", 403);
+    $this->error_msg('error.csrf_origin_rejected', 403);
   }
 
   private function check_security(): void {
@@ -277,24 +279,24 @@ class image_save{
     $cookie_usercode = t(filter_input_data('COOKIE', 'usercode'));
     if ($this->session_usercode && $cookie_usercode) {
       if ($this->session_usercode !== $cookie_usercode) {
-        $this->error_msg($this->en ? "User code has been reissued.\nPlease try again." : "ユーザーコードを再発行しました。\n再度投稿してみてください。", 403);
+        $this->error_msg('error.paint_save.usercode', 403);
       }
     } elseif ($cookie_usercode) {
       $this->session_usercode = $cookie_usercode;
     } elseif (!empty($this->usercode_header)) {
       $this->session_usercode = $this->usercode_header;
     } else {
-      $this->error_msg($this->en ? "User code has been reissued.\nPlease try again." : "ユーザーコードを再発行しました。\n再度投稿してみてください。", 403);
+      $this->error_msg('error.paint_save.usercode', 403);
     }
 
     $sec_fetch_site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
     $same_origin = ($sec_fetch_site === 'same-origin');
     
     if(!isset($_SERVER['HTTP_ORIGIN']) || !isset($_SERVER['HTTP_HOST'])){
-      $this->error_msg($this->en ? "Your browser is not supported." : "お使いのブラウザはサポートされていません。", 400);
+      $this->error_msg('error.csrf_origin_missing', 400);
     }
     if(!$same_origin && !RequestSecurity::isSameOrigin((string)$_SERVER['HTTP_ORIGIN'], (string)$_SERVER['HTTP_HOST'])){
-      $this->error_msg($this->en ? "The post has been rejected." : "拒絶されました。", 403);
+      $this->error_msg('error.csrf_origin_rejected', 403);
     }
 
     $this->timer=time()-(int)$this->stime;
@@ -302,12 +304,7 @@ class image_save{
     if((bool)$this->security_timer && !$this->repcode && ((int)$this->timer<(int)$this->security_timer)){
 
       $psec=(int)$this->security_timer-(int)$this->timer;
-      $waiting_time=calcPtime ($psec);
-      if($this->en){
-        $this->error_msg("Please draw for another {$waiting_time}.", 429);
-      }else{
-        $this->error_msg("描画時間が短すぎます。あと{$waiting_time}。", 429);
-      }
+      $this->error_msg('error.paint_save.too_short', 429, ['time' => calcPtime($psec, $this->translation)]);
     }
   }
 
@@ -336,7 +333,7 @@ class image_save{
     file_put_contents(Config::string('paths.temporary').$this->imgfile.".dat",$userdata,LOCK_EX);
       
     if(!is_file(Config::string('paths.temporary').$this->imgfile.'.dat')){
-      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 500);
+      $this->error_msg('error.paint_save.failed', 500);
     }
     chmod(Config::string('paths.temporary').$this->imgfile.'.dat',Config::int('permissions.private_file'));
     // 描画直後のコメント入力では、この画像を投稿対象として固定する。
@@ -347,16 +344,16 @@ class image_save{
   private function move_uploaded_image(): void {
 
     if(!isset ($_FILES["picture"]) || $_FILES['picture']['error'] != UPLOAD_ERR_OK) {
-      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 400);
+      $this->error_msg('error.paint_save.failed', 400);
     }
     
     if((int)$_FILES['picture']['size'] > (Config::int('limits.paint_image_kb') * 1024)){
-      $this->error_msg($this->en ? "The size of the picture is too big. " : "ファイルサイズが大きすぎます。", 413);
+      $this->error_msg('error.paint_save.too_large', 413);
     }
 
     $image_info = @getimagesize($_FILES['picture']['tmp_name']);
     if(!is_array($image_info) || ($image_info['mime'] ?? '') !== 'image/png'){
-      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 415);
+      $this->error_msg('error.paint_save.failed', 415);
     }
 
     try {
@@ -367,29 +364,23 @@ class image_save{
         Config::int('limits.paint_max_height')
       );
     } catch (PaintSaveCapacityException $e) {
-      $this->error_msg($this->en ? $e->getMessage() : '画像のサイズが大きすぎます。', 413);
+      $this->error_msg('error.paint_save.dimensions', 413);
     }
 
     if(function_exists('imagecreatefrompng')){//PNG画像が壊れていたらエラー
       $im_in = @imagecreatefrompng($_FILES['picture']['tmp_name']);
       if(!$im_in){
-        $this->error_msg($this->en ? "The image appears to be corrupted.\nPlease consider saving a screenshot to preserve your work." : "破損した画像が検出されました。\nスクリーンショットを撮り作品を保存する事を強くおすすめします。", 422);
+        $this->error_msg('error.paint_save.corrupted', 422);
       }
       // PHP 8以降のGD画像はオブジェクトなので、参照を外して自動解放に任せる。
       unset($im_in);
     }
 
-    // list($w,$h)=getimagesize($_FILES['picture']['tmp_name']);
-
-    // if($w > $this->pmax_w || $h > $this->pmax_h){//幅と高さ
-    //   //規定サイズ違反を検出しました。画像は保存されません。
-    //   $this->error_msg($this->en ? "The image dimensions are too large." : "画像のサイズが大きすぎます。");
-    // }
 
     $success = move_uploaded_file($_FILES['picture']['tmp_name'], Config::string('paths.temporary').$this->imgfile.'.png');
     
     if(!$success||!is_file(Config::string('paths.temporary').$this->imgfile.'.png')) {
-      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 500);
+      $this->error_msg('error.paint_save.failed', 500);
     }
     chmod(Config::string('paths.temporary').$this->imgfile.'.png',Config::int('permissions.public_file'));
   }
@@ -450,16 +441,18 @@ class image_save{
     if (($_FILES['pch']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return;
     $source = $_FILES['pch']['tmp_name'];
     if (file_get_contents($source, false, null, 0, 4) !== 'NPCH') {
-      $this->error_msg($this->en ? 'The layer file is invalid.' : 'レイヤーのファイルが不正です。', 415);
+      $this->error_msg('error.paint_save.layer_invalid', 415);
     }
     $destination = Config::string('paths.temporary') . $this->imgfile . '.npch';
     if (!move_uploaded_file($source, $destination)) {
-      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 500);
+      $this->error_msg('error.paint_save.failed', 500);
     }
     chmod($destination, Config::int('permissions.public_file'));
   }
 
-  private function error_msg(string $message, int $http_status = 400): void {
+  /** @param array<string,string|int> $values */
+  private function error_msg(string $key, int $http_status = 400, array $values = []): void {
+    $message = $this->translation->message($key, $values);
     switch ($this->error_type){
       case "neo":
         $errtext="error\n";
@@ -480,9 +473,8 @@ class image_save{
     ApplicationErrorHandler::respondPlainError(
       $http_status,
       $message,
-      (bool)$this->en,
       $errtext,
-      'Drawing save API: ' . str_replace(["\r", "\n"], ' ', $message),
+      'Drawing save API: ' . str_replace(["\r", "\n"], ' ', (new BoardTranslation('en'))->message($key, $values)),
       null,
       $is_litachix,
       $is_litachix ? 200 : null

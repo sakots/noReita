@@ -33,5 +33,23 @@ foreach (['ui', 'admin', 'errors'] as $section) {
     }
   }
 }
+// 同梱パレットに書かれた日本語名は、どの言語でも日本語の表記を残さない。
+$names = [];
+foreach (glob(dirname($root) . '/p*.txt') as $file) {
+  foreach (file($file) as $line) $names[] = trim(explode(',', $line)[1] ?? '');
+}
+foreach ((require dirname($root) . '/config.php')['drawing']['palettes'] as [$name]) $names[] = $name;
+foreach (array_diff(array_keys(BoardLocale::LABELS), ['ja']) as $locale) {
+  $translation = new BoardTranslation($locale);
+  $catalog = require $root . '/palettes/' . $locale . '.php';
+  foreach ($names as $name) {
+    $key = preg_match('/\A(?:[\d.]+[A-Z]+|N)\((.+)\)\z|\ANo\.\d+ (.+)\z/u', $name, $parts) ? end($parts) : $name;
+    if (preg_match('/[^\x00-\x7F]/', $key) && (!isset($catalog[$key]) || !str_contains($translation->paletteName($name), $catalog[$key]))) {
+      fwrite(STDERR, "palettes/$locale: missing translation for $name\n");
+      $failed = true;
+    }
+  }
+  if ($translation->paletteName('My palette') !== 'My palette') $failed = true;
+}
 if ($failed) exit(1);
 echo "Translation catalogs: matched keys and placeholders in all locales.\n";

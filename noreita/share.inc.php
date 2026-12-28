@@ -1,7 +1,7 @@
 <?php
 // share.inc.php for noReita (C) sakots 2026 MIT License
 
-const SHARE_INC_VER = 20260725;
+const SHARE_INC_VER = 20261229;
 
 /**
  * 設定済み共有先だけに投稿URLを渡す。
@@ -25,9 +25,9 @@ final class ShareService {
    * @param array<int, array<int, string>>|null $configured
    * @return array<int, array<int, string>>
    */
-  public static function servers(?array $configured = null): array {
+  public static function servers(?array $configured = null, string $direct_label = '直接入力'): array {
     $servers = $configured ?? self::DEFAULT_SERVERS;
-    $servers[] = ['直接入力', 'direct'];
+    $servers[] = [$direct_label, 'direct'];
     return $servers;
   }
 

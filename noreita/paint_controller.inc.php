@@ -33,11 +33,11 @@ final class PaintController {
           && $animation !== pathinfo($image, PATHINFO_FILENAME) . '.chi')
         || $animation !== (string)$post['pchfile']
         || !is_file($image_dir . $animation) || !is_readable($image_dir . $animation)))) {
-      render_error($context, $context->english ? 'The image does not exist.' : '画像が存在しません。', 404);
+      render_error($context, board_message($context, 'error.image_not_found'), 404);
       return;
     }
     if (!in_array($type, ['new', 'rep'], true)) {
-      render_error($context, $context->english ? 'Invalid continuation request.' : '続き描きのリクエストが不正です。', 400);
+      render_error($context, board_message($context, 'error.continuation_invalid'), 400);
       return;
     }
     if (Config::bool('features.continue_password') || $type === 'rep') usrchk($context);

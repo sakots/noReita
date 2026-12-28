@@ -4,7 +4,7 @@
 //https://oekakibbs.moe/
 //APIを使ってお絵かき掲示板からMisskeyにノート noReita版
 
-const MISSKEY_NOTE_VER = 20261004; //misskey_note.inc.phpのバージョン
+const MISSKEY_NOTE_VER = 20261229; //misskey_note.inc.phpのバージョン
 
 //設定読み込み
 require_once __DIR__ . '/index.php';
@@ -60,7 +60,6 @@ class misskey_note {
   //投稿済みの記事をMisskeyにノートするための前処理
   public static function before_misskey_note(ApplicationContext $context): void {
     MisskeyPostAuthorization::assertFeatureEnabled($context);
-    $en = $context->english;
     $template_engine = $context->templates;
     $dat =& $context->data;
 
@@ -69,12 +68,12 @@ class misskey_note {
     $dat['no'] = $dat['no'] ? $dat['no'] : t(filter_input_data('GET', 'no', FILTER_VALIDATE_INT));
 
     if (!$dat['no']) {
-      render_error($context, $en ? 'Invalid post number.' : '投稿番号が無効です。');
+      render_error($context, board_message($context, 'error.post_number_invalid'));
     }
 
     $post = get_post_from_db($dat['no'], $context);
     if (!$post) {
-        render_error($context, $en ? 'The article was not found.' : '記事が見つかりません。', 404);
+        render_error($context, board_message($context, 'error.post_not_found'), 404);
     }
 
     // 親が非表示の返信も非公開として扱い、既存の管理者・投稿者認証を要求する。
@@ -112,7 +111,7 @@ class misskey_note {
     $dat =& $context->data;
 
     try {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
@@ -131,12 +130,12 @@ class misskey_note {
     }
 
     if (!$no) {
-      render_error($context, $en ? 'Invalid post number.' : '投稿番号が無効です。');
+      render_error($context, board_message($context, 'error.post_number_invalid'));
     }
 
     $authorization = MisskeyPostAuthorization::authorize((int)$no, $pwd);
     if ($authorization === null) {
-      render_error($context, $en ? 'Password is incorrect.' : 'パスワードが違います。', 403);
+      render_error($context, board_message($context, 'error.password_incorrect'), 403);
     }
     MisskeyPostAuthorization::remember($authorization, $context->usercode);
 
@@ -176,7 +175,7 @@ class misskey_note {
     $en = $context->english;
 
     try {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
@@ -185,7 +184,7 @@ class misskey_note {
     $com_input = filter_input_data('POST', 'com');
     // 型付き関数へ渡す前に検証し、配列や不正な文字コードを入力エラーとして扱う。
     if ($com_input !== null && (!is_string($com_input) || !mb_check_encoding($com_input, 'UTF-8'))) {
-      render_error($context, $en ? 'Invalid sharing comment.' : '共有本文の入力が不正です。', 400);
+      render_error($context, board_message($context, 'error.misskey.comment_invalid'), 400);
     }
     $com = t($com_input);
     $hide_thumbnail = (bool)filter_input_data('POST', 'hide_thumbnail', FILTER_VALIDATE_BOOLEAN);
@@ -193,18 +192,18 @@ class misskey_note {
     $article_url_link = (bool)filter_input_data('POST', 'article_url_link', FILTER_VALIDATE_BOOLEAN);
     $cw_input = filter_input_data('POST', 'cw');
     if ($cw_input !== null && (!is_string($cw_input) || !mb_check_encoding($cw_input, 'UTF-8'))) {
-      render_error($context, $en ? 'Invalid content warning.' : '注釈の入力が不正です。', 400);
+      render_error($context, board_message($context, 'error.misskey.cw_invalid'), 400);
     }
     $cw = trim(t($cw_input));
     if (mb_strlen($cw, 'UTF-8') > 100) {
-      render_error($context, $en ? 'Content warning must be 100 characters or fewer.' : '注釈は100文字以内で入力してください。', 400);
+      render_error($context, board_message($context, 'error.misskey.cw_long'), 400);
     }
     // 両テーマにある注釈欄の内容で判断する。空欄だけを注釈なしとし、「0」は残す。
     $cw = $cw !== '' ? $cw : null;
 
     $post = $no ? MisskeyPostAuthorization::authorizedPost((int)$no, $context->usercode) : null;
     if ($post === null) {
-      render_error($context, $en ? 'Post authorization is required.' : '投稿者認証が必要です。', 403);
+      render_error($context, board_message($context, 'error.misskey.authorization_required'), 403);
       return;
     }
 
@@ -215,21 +214,14 @@ class misskey_note {
     $no = (int)$post['tid'];
     $src_image = (string)$post['picfile'];
     if ($src_image === '') {
-      render_error($context, $en ? 'The post does not contain an image.' : '投稿画像がありません。', 400);
+      render_error($context, board_message($context, 'error.misskey.no_image'), 400);
     }
 
     check_AsyncRequest();
 
     $tool = switch_tool((string)$post['tool']);
 
-    $painttime = calcPtime((int)$post['psec']);
-    $painttime_str = '';
-    if (is_array($painttime)) {
-      $painttime_str = $en ? ($painttime['en'] ?? '') : ($painttime['ja'] ?? '');
-    } else {
-      $painttime_str = (string)$painttime;
-    }
-    $painttime_to_session = $show_painttime ? $painttime_str : '';
+    $painttime_to_session = $show_painttime ? calcPtime((int)$post['psec'], $context->translation) : '';
 
     RequestSecurity::startSession();
 
@@ -267,7 +259,7 @@ class misskey_note {
     $en = $context->english;
 
     try {
-      RequestSecurity::assertCurrentSameOriginRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentSameOriginRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
@@ -294,9 +286,7 @@ class misskey_note {
 
     // どちらにも有効なURLがない場合エラー
     if (!$baseUrl_to_set_in_session) {
-      render_error($context, $en
-        ? 'Please select a public HTTPS Misskey server.'
-        : '公開HTTPSのMisskeyサーバーを指定してください。', 400);
+      render_error($context, board_message($context, 'error.misskey.server_required'), 400);
     }
 
     // Cookie セット (misskey_server_radio_cookie は "direct" または URLを保存)

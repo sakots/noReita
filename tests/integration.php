@@ -247,7 +247,6 @@ ApplicationBootstrap::boot(__DIR__);
 ApplicationErrorHandler::respondPlainError(
   502,
   'public-detail-must-not-appear',
-  true,
   'Error: ',
   'Misskey API: upstream failed token=plain-api-secret'
 );
@@ -269,7 +268,7 @@ $_SESSION['usercode'] = 'probe-usercode';
 MisskeyPostAuthorization::remember(MisskeyPostAuthorization::authorize(1, 'probe-owner-pass'), 'probe-usercode');
 $_SESSION['accessToken'] = 'misskey-probe-token';
 $_SESSION['sns_api_val'] = ['', 'missing-probe.png', '', 0, false, 1, false, ''];
-$context = new MisskeyApiContext(true, 'https://misskey.io');
+$context = new MisskeyApiContext(new BoardTranslation('en'), 'https://misskey.io');
 connect_misskey_api::create_misskey_note($context);
 PHP;
   if (file_put_contents($webroot . '/misskey-missing-image-probe.php', $misskey_missing_image_probe) === false) {
@@ -587,7 +586,7 @@ PHP;
     return $error_probe_status === 500
       && $error_probe_id !== ''
       && str_contains($error_probe_body, $error_probe_id)
-      && str_contains($error_probe_body, 'Date: ' . substr($error_probe_id, 0, 8))
+      && str_contains($error_probe_body, '発生日: ' . substr($error_probe_id, 0, 8))
       && !str_contains($error_probe_body, 'error-probe-secret')
       && !str_contains($error_probe_body, $webroot)
       && !str_contains($error_probe_body, 'RuntimeException')
@@ -599,17 +598,17 @@ PHP;
       && !str_contains($error_log_contents, 'error-probe-secret');
   });
 
-  [$japanese_error_status, $japanese_error_body] = http_request(
-    $origin_url . '/error-probe.php', $cookie_jar, null, '127.0.0.1', 'http://localhost', false, 'ja-JP,en;q=0.9'
+  [$korean_error_status, $korean_error_body] = http_request(
+    $origin_url . '/error-probe.php', $cookie_jar, null, '127.0.0.1', 'http://localhost', false, 'ko-KR,en;q=0.9'
   );
   integration_test('error pages use the shared request language detection', static function () use (
-    $error_probe_body, $japanese_error_status, $japanese_error_body
+    $error_probe_body, $korean_error_status, $korean_error_body
   ): bool {
-    return str_contains($error_probe_body, '<html lang="en"')
-      && str_contains($error_probe_body, 'Internal Server Error')
-      && $japanese_error_status === 500
-      && str_contains($japanese_error_body, '<html lang="ja"')
-      && str_contains($japanese_error_body, '内部エラー');
+    return str_contains($error_probe_body, '<html lang="ja"')
+      && str_contains($error_probe_body, '内部エラー')
+      && $korean_error_status === 500
+      && str_contains($korean_error_body, '<html lang="ko"')
+      && str_contains($korean_error_body, '다음 오류 ID');
   });
 
   [$debug_error_status, $debug_error_body] = http_request(
@@ -698,7 +697,7 @@ PHP;
     return $plain_error_status === 502
       && $plain_error_id !== ''
       && str_contains($plain_error_body, $plain_error_id)
-      && str_contains($plain_error_body, 'Date: ' . substr($plain_error_id, 0, 8))
+      && str_contains($plain_error_body, '発生日: ' . substr($plain_error_id, 0, 8))
       && !str_contains($plain_error_body, 'public-detail-must-not-appear')
       && !str_contains($plain_error_body, 'plain-api-secret')
       && !str_contains($plain_error_body, 'Misskey API')
@@ -723,7 +722,7 @@ PHP;
     $misskey_image_status, $misskey_image_body, $misskey_image_log_safe, $webroot
   ): bool {
     return $misskey_image_status === 404
-      && $misskey_image_body === 'Error: Image does not exist.'
+      && $misskey_image_body === 'Error: The image does not exist.'
       && !str_contains($misskey_image_body, $webroot)
       && !str_contains($misskey_image_body, 'missing-probe.png')
       && $misskey_image_log_safe;
@@ -745,7 +744,7 @@ PHP;
     $misskey_callback_status, $misskey_callback_body, $misskey_callback_logged
   ): bool {
     return $misskey_callback_status === 404
-      && str_contains($misskey_callback_body, 'Misskey sharing is disabled')
+      && str_contains($misskey_callback_body, 'Misskey連携は無効です')
       && $misskey_callback_logged
       && !str_contains($misskey_callback_body, 'Fatal error')
       && !str_contains($misskey_callback_body, 'Class &quot;Database&quot; not found')
@@ -755,7 +754,7 @@ PHP;
   [$missing_continue_status, $missing_continue_body] = http_request($base_url . '?mode=continue&no=1784', $cookie_jar);
   integration_test('missing continuation image shows a normal error page', static function () use ($missing_continue_status, $missing_continue_body): bool {
     return $missing_continue_status === 404
-      && str_contains($missing_continue_body, 'The image does not exist.')
+      && str_contains($missing_continue_body, '画像が存在しません。')
       && !str_contains($missing_continue_body, 'Undefined variable')
       && !str_contains($missing_continue_body, 'foreach() argument must be of type');
   });
@@ -958,7 +957,7 @@ PHP;
     $temporary_after_capacity_test, $paint_capacity_logged
   ): bool {
     return $paint_capacity_status === 413
-      && str_contains($paint_capacity_body, 'drawing upload is too large')
+      && str_contains($paint_capacity_body, 'お絵描き保存データの容量が大きすぎます。')
       && $temporary_after_capacity_test === $temporary_before_capacity_test
       && $paint_capacity_logged;
   });
@@ -991,7 +990,7 @@ PHP;
     $temporary_after_invalid_paint, $invalid_paint_logged
   ): bool {
     return $invalid_paint_status === 415
-      && str_starts_with($invalid_paint_body, "error\nYour picture upload failed!")
+      && str_starts_with($invalid_paint_body, "error\n投稿に失敗。")
       && $temporary_after_invalid_paint === $temporary_before_invalid_paint
       && $invalid_paint_logged;
   });
@@ -1322,7 +1321,7 @@ PHP;
         return $grant_form_status === 200 && $grant_pending_status === 400
           && ($misskey_revocation === 'owner logout' ? $grant_reuse_status === 400
             : $grant_reuse_status === 403 && $grant_callback_status === 400
-              && str_contains($grant_callback_body, 'The Misskey posting session is missing.'));
+              && str_contains($grant_callback_body, '投稿セッションがありません。'));
       });
       if ($misskey_revocation === 'logout') {
         http_request($base_url . '?mode=admin_login', $grant_cookies,
@@ -1353,7 +1352,7 @@ if (($_GET['submit_note'] ?? '') === '1') {
   // 到達しないループバックのポートで通信失敗を起こす。外部への投稿は行わない。
   $curl = curl_init('http://127.0.0.1:1');
   curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_PROXY => '', CURLOPT_TIMEOUT => 1]);
-  [$response] = connect_misskey_api::submitNoteRequest($curl, new MisskeyApiContext(true, 'https://127.0.0.1'));
+  [$response] = connect_misskey_api::submitNoteRequest($curl, new MisskeyApiContext(new BoardTranslation('en'), 'https://127.0.0.1'));
   header('Content-Type: application/json');
   echo json_encode([
     'transport_failed' => $response === false,
@@ -1370,7 +1369,7 @@ if (($_GET['callback'] ?? '') === '1' || ($_GET['callback_state'] ?? '') === '1'
   connect_misskey_api_dispatch();
   exit;
 }
-connect_misskey_api::create_misskey_note(new MisskeyApiContext(true, 'https://127.0.0.1'));
+connect_misskey_api::create_misskey_note(new MisskeyApiContext(new BoardTranslation('en'), 'https://127.0.0.1'));
 PHP;
   file_put_contents($webroot . '/misskey-send-probe.php', $misskey_send_probe);
   foreach (['unchanged', 'deleted', 'image replaced', 'visibility changed', 'NSFW changed',
@@ -1412,7 +1411,8 @@ PHP;
             ? $send_status === 400 && str_contains($send_body, 'Misskey note text must be 3000 characters or fewer.')
             : ($send_case === 'unchanged'
             ? $send_status === 400 && $send_body === 'Error: Invalid Misskey server.'
-            : $send_status === 403 && $send_body === 'Error: Post authorization is required.'));
+            : $send_status === 403 && $send_body === ($send_case === 'callback deleted'
+                ? 'Error: 投稿者認証が必要です。' : 'Error: Post authorization is required.')));
       });
     } finally {
       $animation_db->prepare('DELETE FROM board_log WHERE tid = ?')->execute([$send_post_id]);
@@ -1445,8 +1445,8 @@ PHP;
         // 一致時だけ後段のループバックURL拒否へ進む。外部APIには接続しない。
         return $state_form_status === 200 && $state_pending_status === 400
           && ($state_matches
-            ? $state_status === 400 && $state_body === 'Error: Invalid Misskey server URL.'
-            : $state_status === 403 && $state_body === 'Error: Operation failed.');
+            ? $state_status === 400 && $state_body === 'Error: Misskeyサーバーが無効です。'
+            : $state_status === 403 && $state_body === 'Error: この操作は失敗しました。');
       });
   }
 
@@ -1460,7 +1460,7 @@ PHP;
   [$retry_status, $retry_body] = http_request(
     $origin_url . '/connect_misskey_api.php?session=probe-state', $state_cookies);
   integration_test('Misskey rejects callback retries after a note transport failure',
-    static fn (): bool => $retry_status === 400 && str_contains($retry_body, 'The Misskey posting session is missing.'));
+    static fn (): bool => $retry_status === 400 && str_contains($retry_body, '投稿セッションがありません。'));
   [$resubmit_status] = http_request($base_url . '?mode=create_misskey_note_sessiondata', $state_cookies,
     ['no' => (string)$misskey_post['tid'], 'token' => $state_token,
       'misskey_server_radio' => 'direct', 'misskey_server_direct_input' => 'https://127.0.0.1']);
@@ -1677,7 +1677,7 @@ PHP;
   integration_test('invalid CSRF token is rejected and logged through HTTP', static function () use (
     $invalid_csrf_status, $invalid_csrf_body, $http_error_log_contents
   ): bool {
-    return $invalid_csrf_status === 403 && str_contains($invalid_csrf_body, 'CSRF token mismatch')
+    return $invalid_csrf_status === 403 && str_contains($invalid_csrf_body, 'CSRFトークンが一致しません。')
       && str_contains($http_error_log_contents, '"type":"http-client-error"')
       && str_contains($http_error_log_contents, '"http_status":403');
   });
@@ -1869,6 +1869,15 @@ PHP;
             if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, '&quot;&lt;x')) return false;
             [$status, $body] = http_request($base_url, $jar, ['mode' => 'paint', 'tools' => 'neo', 'picw' => '320', 'pich' => '330']);
             if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, 'siihelp" lang="ja"')) return false;
+            $names = require dirname(__DIR__) . '/noreita/lang/palettes/' . $locale . '.php';
+            $ui = require dirname(__DIR__) . '/noreita/lang/ui/' . $locale . '.php';
+            [$status, $body] = http_request($base_url, $jar, ['mode' => 'paint', 'tools' => 'neo', 'palettes' => 'p_munsellHVC.txt', 'picw' => '320', 'pich' => '330']);
+            if ($status !== 200 || !str_contains($body, '<option>2.5R(' . $names['赤'] . ')</option>')
+              || preg_match('/window\.paletteMessages = (\{.*?\});Palettes/s', $body, $palette_match) !== 1
+              || json_decode($palette_match[1], true)['palette_delete_confirm'] !== $ui['palette_delete_confirm']) return false;
+            [$status, $body] = http_request($base_url . '?mode=saveimage&tool=neo', $jar, ['header' => 'stime=1'], accept_language: 'ja');
+            $errors = require dirname(__DIR__) . '/noreita/lang/errors/' . $locale . '.php';
+            if ($status !== 400 || $body !== "error\n" . $errors['error.paint_save.failed']) return false;
           }
           http_request($base_url, $jar, $selection + ['locale' => 'zh-Hans']);
           [$status, $body] = http_request($base_url, $jar, ['mode' => 'reply', 'resto' => $shared_thread_id]);
@@ -2557,14 +2566,14 @@ if (($_GET['note_fields'] ?? '') === '1') {
   exit;
 }
 if (($_GET['prepare_text'] ?? '') === '1') {
-  $text = connect_misskey_api::prepareNoteText(new MisskeyApiContext(true, ''),
+  $text = connect_misskey_api::prepareNoteText(new MisskeyApiContext(new BoardTranslation('en'), ''),
     (string)($_POST['text'] ?? ''), (string)($_POST['tool'] ?? ''),
     (string)($_POST['painttime'] ?? ''), (string)($_POST['article_url'] ?? ''));
   header('Content-Type: application/json');
   echo json_encode(['text' => $text]);
   exit;
 }
-$post = connect_misskey_api::validatePostingSession(new MisskeyApiContext(true, ''));
+$post = connect_misskey_api::validatePostingSession(new MisskeyApiContext(new BoardTranslation('en'), ''));
 $fields = connect_misskey_api::uploadFields('probe-token', __DIR__ . '/img/' . $post['picfile'],
   (bool)$_SESSION['sns_api_val'][4], (string)$post['image_alt']);
 $update = connect_misskey_api::updateFields('probe-token', 'probe-file', (bool)$_SESSION['sns_api_val'][4], (string)$post['image_alt']);
@@ -2723,8 +2732,8 @@ PHP;
         'zero' => ['0', '0', null],
         'special characters' => ['<注意> & "引用"', '<注意> & "引用"', null],
         '100 characters' => [str_repeat('あ', 100), str_repeat('あ', 100), null],
-        'too long' => [str_repeat('あ', 101), null, 'Content warning must be 100 characters or fewer.'],
-        'array' => [['invalid'], null, 'Invalid content warning.'],
+        'too long' => [str_repeat('あ', 101), null, '注釈は100文字以内で入力してください。'],
+        'array' => [['invalid'], null, '注釈の入力が不正です。'],
       ] as $cw_case => [$cw_input, $cw_expected, $cw_error]) {
         [$cw_form_status, $cw_form_body] = http_request($base_url . '?mode=misskey_note_edit_form', $cookie_jar,
           ['no' => (string)$image_post_id, 'pwd' => 'image-pass', 'token' => $token]);
@@ -2767,7 +2776,7 @@ PHP;
         }
         integration_test('Misskey validates sharing comment input: ' . $cw_theme . '/' . $comment_case,
           static fn (): bool => $comment_status === 400 && !str_contains($comment_body, 'TypeError')
-            && ($comment_invalid ? str_contains($comment_body, 'Invalid sharing comment.')
+            && ($comment_invalid ? str_contains($comment_body, '共有本文の入力が不正です。')
               : is_array($comment_payload) && array_key_exists('note_text', $comment_payload)
                 && $comment_payload['note_text'] === $comment_expected));
       }
@@ -3280,8 +3289,8 @@ PHP;
     foreach (['eda', 'monoreita'] as $replacement_theme) {
       file_put_contents($webroot . '/config.local.php', str_replace("'paths' => ['theme' => 'starter'],",
         "'paths' => ['theme' => '" . $replacement_theme . "'],", $replacement_original_config));
-      foreach ([['neo', '', 400, 'Please enter the password (deletion key).'],
-        ['chicken', 'wrong-password', 403, 'The password is incorrect.']] as [$auth_tool, $auth_password, $auth_status, $auth_message]) {
+      foreach ([['neo', '', 400, 'パスワード（削除キー）を入力してください。'],
+        ['chicken', 'wrong-password', 403, 'パスワードが間違っています。']] as [$auth_tool, $auth_password, $auth_status, $auth_message]) {
         $before_auth = $db->query('SELECT * FROM board_log WHERE tid = ' . $image_post_id)->fetch(PDO::FETCH_ASSOC);
         [$auth_response_status, $auth_body] = http_request($base_url, $cookie_jar, [
           'mode' => 'contpaint', 'type' => 'rep', 'no' => (string)$image_post_id, 'pwd' => $auth_password,

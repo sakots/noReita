@@ -5,110 +5,111 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.15.0 lot.261229.2';
+const REITA_VER = 'v4.15.1 lot.261229.3';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
+$startup_translation = BoardTranslation::forRequest();
 require_once __DIR__ . '/application_context.inc.php';
 require_once __DIR__ . '/post_controller.inc.php';
 require_once __DIR__ . '/paint_controller.inc.php';
 
 // functions.phpのバージョンを確認
-if(!defined('FUNCTIONS_VER') || FUNCTIONS_VER < 20260807) {
-  die($en ? 'Please update functions.php to the latest version.' : 'functions.phpを最新版に更新してください。');
+if(!defined('FUNCTIONS_VER') || FUNCTIONS_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'functions.php']));
 }
 
 // 公開画面へのPHPエラー詳細表示を止め、非公開ログへ記録する。
-if (!defined('ERROR_HANDLER_INC_VER') || ERROR_HANDLER_INC_VER < 20260820) {
-  die($en ? 'Please update the error handler.' : 'エラーハンドラーを最新版に更新してください。');
+if (!defined('ERROR_HANDLER_INC_VER') || ERROR_HANDLER_INC_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'error_handler.inc.php']));
 }
 
 // request_security.inc
-check_file(__DIR__.'/request_security.inc.php', $en);
+check_file(__DIR__.'/request_security.inc.php', $startup_translation);
 require_once(__DIR__.'/request_security.inc.php');
 if(!defined('REQUEST_SECURITY_INC_VER') || REQUEST_SECURITY_INC_VER < 20261004) {
-  die($en ? 'Please update request_security.inc.php to the latest version.' : 'request_security.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'request_security.inc.php']));
 }
 
 // request_info.inc
-check_file(__DIR__.'/request_info.inc.php', $en);
+check_file(__DIR__.'/request_info.inc.php', $startup_translation);
 require_once(__DIR__.'/request_info.inc.php');
 if(!defined('REQUEST_INFO_INC_VER') || REQUEST_INFO_INC_VER < 20260816) {
-  die($en ? 'Please update request_info.inc.php to the latest version.' : 'request_info.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'request_info.inc.php']));
 }
 
 // database.inc
-check_file(__DIR__.'/database.inc.php', $en);
+check_file(__DIR__.'/database.inc.php', $startup_translation);
 require_once(__DIR__.'/database.inc.php');
 if(!defined('DATABASE_INC_VER') || DATABASE_INC_VER < 20261009) {
-  die($en ? 'Please update database.inc.php to the latest version.' : 'database.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'database.inc.php']));
 }
 
 // initialization.inc
-check_file(__DIR__.'/initialization.inc.php', $en);
+check_file(__DIR__.'/initialization.inc.php', $startup_translation);
 require_once(__DIR__.'/initialization.inc.php');
 if(!defined('INITIALIZATION_INC_VER') || INITIALIZATION_INC_VER < 20260817) {
-  die($en ? 'Please update initialization.inc.php to the latest version.' : 'initialization.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'initialization.inc.php']));
 }
 
 // image.inc
-check_file(__DIR__.'/image.inc.php', $en);
+check_file(__DIR__.'/image.inc.php', $startup_translation);
 require_once(__DIR__.'/image.inc.php');
 if(!defined('IMAGE_INC_VER') || IMAGE_INC_VER < 20261008) {
-  die($en ? 'Please update image.inc.php to the latest version.' : 'image.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'image.inc.php']));
 }
 
 // post.inc
-check_file(__DIR__.'/post.inc.php', $en);
+check_file(__DIR__.'/post.inc.php', $startup_translation);
 require_once(__DIR__.'/post.inc.php');
 if(!defined('POST_INC_VER') || POST_INC_VER < 20261010) {
-  die($en ? 'Please update post.inc.php to the latest version.' : 'post.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'post.inc.php']));
 }
 
 // share.inc
-check_file(__DIR__.'/share.inc.php', $en);
+check_file(__DIR__.'/share.inc.php', $startup_translation);
 require_once(__DIR__.'/share.inc.php');
-if(!defined('SHARE_INC_VER') || SHARE_INC_VER < 20260725) {
-  die($en ? 'Please update share.inc.php to the latest version.' : 'share.inc.phpを最新版に更新してください。');
+if(!defined('SHARE_INC_VER') || SHARE_INC_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'share.inc.php']));
 }
 
 // misskey_security.inc
-check_file(__DIR__.'/misskey_security.inc.php', $en);
+check_file(__DIR__.'/misskey_security.inc.php', $startup_translation);
 require_once(__DIR__.'/misskey_security.inc.php');
 if(!defined('MISSKEY_SECURITY_VER') || MISSKEY_SECURITY_VER < 20261004) {
-  die($en ? 'Please update misskey_security.inc.php to the latest version.' : 'misskey_security.inc.phpを最新版に更新してください。');
+  die($startup_translation->message('error.setup.outdated', ['file' => 'misskey_security.inc.php']));
 }
 
 // misskey_note.inc
-check_file(__DIR__.'/misskey_note.inc.php', $en);
+check_file(__DIR__.'/misskey_note.inc.php', $startup_translation);
 require_once(__DIR__.'/misskey_note.inc.php');
-if(!defined('MISSKEY_NOTE_VER') || MISSKEY_NOTE_VER < 20261004) {
-  die($en ? 'Please update misskey_note.inc.php to the latest version.' : 'misskey_note.inc.phpを最新版に更新してください。');
+if(!defined('MISSKEY_NOTE_VER') || MISSKEY_NOTE_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'misskey_note.inc.php']));
 }
 
 // connect_misskey_api.php
-check_file(__DIR__.'/connect_misskey_api.php', $en);
+check_file(__DIR__.'/connect_misskey_api.php', $startup_translation);
 require_once(__DIR__.'/connect_misskey_api.php');
-if(!defined('CONNECT_MISSKEY_API_VER') || CONNECT_MISSKEY_API_VER < 20261004) {
-  die($en ? 'Please update connect_misskey_api.php to the latest version.' : 'connect_misskey_api.phpを最新版に更新してください。');
+if(!defined('CONNECT_MISSKEY_API_VER') || CONNECT_MISSKEY_API_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'connect_misskey_api.php']));
 }
 
 // save.inc
-check_file(__DIR__.'/save.inc.php', $en);
+check_file(__DIR__.'/save.inc.php', $startup_translation);
 require_once(__DIR__.'/save.inc.php');
-if(!defined('SAVE_INC_VER') || SAVE_INC_VER < 20260820) {
-  die($en ? 'Please update save.inc.php to the latest version.' : 'save.inc.phpを最新版に更新してください。');
+if(!defined('SAVE_INC_VER') || SAVE_INC_VER < 20261229) {
+  die($startup_translation->message('error.setup.outdated', ['file' => 'save.inc.php']));
 }
 
 // thumbnail.inc
-check_file(__DIR__.'/thumbnail.inc.php', $en);
+check_file(__DIR__.'/thumbnail.inc.php', $startup_translation);
 require_once(__DIR__.'/thumbnail.inc.php');
 if(!defined('THUMBNAIL_VER') || THUMBNAIL_VER < 20261008) {
   render_bootstrap_error($en ? 'Please update thumbnail.inc.php to the latest version.' : 'thumbnail.inc.phpを最新版に更新してください。', 500);
 }
 
 // external_image.inc
-check_file(__DIR__.'/external_image.inc.php', $en);
+check_file(__DIR__.'/external_image.inc.php', $startup_translation);
 require_once(__DIR__.'/external_image.inc.php');
 if(!defined('EXTERNAL_IMAGE_INC_VER') || EXTERNAL_IMAGE_INC_VER < 20260820) {
   render_bootstrap_error($en ? 'Please update external_image.inc.php to the latest version.' : 'external_image.inc.phpを最新版に更新してください。', 500);
@@ -127,15 +128,13 @@ $theme_directory = $theme_runtime['active_directory'];
 
 // 管理パスが初期値(replace-with-a-long-random-admin-password)の場合は動作させない
 if (Config::string("admin.password") === 'replace-with-a-long-random-admin-password') {
-  die($en ? "The admin pass is still at its default value! This program can't run it until you fix it." : "管理パスが初期設定値のままです！危険なので動かせません。管理パスを変更してください。");
+  die($startup_translation->message('error.setup.admin_password'));
 }
 
 // Composer dependencies (BladeOne / Twig)
 $autoload = __DIR__ . '/vendor/autoload.php';
 if (!is_file($autoload)) {
-  die($en
-    ? 'Composer dependencies are missing. Run composer install in the noReita directory.'
-    : 'Composer依存ライブラリがありません。noReitaディレクトリでcomposer installを実行してください。');
+  die($startup_translation->message('error.setup.composer'));
 }
 require_once $autoload;
 require_once __DIR__ . '/template_engine.inc.php';
@@ -145,16 +144,15 @@ $cache = __DIR__ . '/cache'; // キャッシュフォルダ
 
 // テンプレートキャッシュに必要な場所だけを書き込み可能にする。
 if (!is_dir($cache) && !@mkdir($cache, Config::int('permissions.private_directory'), true) && !is_dir($cache)) {
-  die($en ? 'Failed to create the template cache directory.' : 'テンプレートキャッシュディレクトリを作成できません。');
+  die($startup_translation->message('error.setup.cache_create'));
 }
 if (!is_readable($cache) || !is_writable($cache)) {
-  die($en ? 'The template cache directory is not readable and writable.'
-    : 'テンプレートキャッシュディレクトリを読み書きできません。');
+  die($startup_translation->message('error.setup.cache_access'));
 }
 
 $theme_template_engine = $theme_runtime['engine'];
 if (!is_string($theme_template_engine) || !in_array($theme_template_engine, ['blade', 'twig'], true)) {
-  die($en ? 'The theme template engine must be blade or twig.' : 'テーマのテンプレートエンジンはbladeまたはtwigを指定してください。');
+  die($startup_translation->message('error.setup.template_engine'));
 }
 $template_engine = TemplateEngineFactory::create($theme_template_engine, $views, $cache);
 
@@ -392,7 +390,7 @@ if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
     'set_share_server', 'post_share_server', 'before_misskey_note', 'misskey_note_edit_form',
     'create_misskey_note_sessiondata', 'create_misskey_authrequesturl', 'misskey_success',
   ], true))) {
-  $translation = new BoardTranslation(BoardLocale::resolve(Config::string('site.default_locale')));
+  $translation = $startup_translation;
   if (!in_array($mode, ['paint', 'contpaint'], true)) {
     header('Cache-Control: private, no-store');
     header('Content-Language: ' . $translation->locale);
@@ -404,6 +402,8 @@ if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
 if ($bundled_theme) {
   $view_language = $translation ?? new BoardTranslation('ja');
   $dat['ui'] = $view_language->ui();
+  foreach ($dat['pallets_dat'] as &$palette_choice) $palette_choice[0] = $view_language->paletteName($palette_choice[0]);
+  unset($palette_choice);
   if ($admin_route) {
     $dat['ui'] += $view_language->admin();
     if (BOARD_ADMIN_LOCALE_RETURN[$mode] ?? false) {
@@ -438,16 +438,14 @@ switch ($mode) {
     return sodane($application_context);
   case 'paint':
     if (!diary_post_allowed((string)filter_input(INPUT_POST, 'resto') !== '')) {
-      render_error($application_context, $translation?->message('error.admin_only_post')
-        ?? ($en ? 'Only an administrator can create this post.' : 'この投稿は管理者のみ作成できます。'), 403);
+      render_error($application_context, board_message($application_context, 'error.admin_only_post'), 403);
     }
     paint_form($application_context, '', filter_input_data('POST','modid',FILTER_VALIDATE_INT)); return;
   case 'piccom':
     paint_com($application_context, ''); return;
   case 'pictmp':
     if (!diary_post_allowed(false)) {
-      render_error($application_context, $translation?->message('error.admin_only_thread')
-        ?? ($en ? 'Only an administrator can create a new post.' : '新規投稿は管理者のみ作成できます。'), 403);
+      render_error($application_context, board_message($application_context, 'error.admin_only_thread'), 403);
     }
     paint_com($application_context, 'tmp'); return;
   case 'anime':
@@ -671,7 +669,7 @@ function show_share_server_form(ApplicationContext $context): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
 
-  $dat['servers'] = ShareService::servers(Config::array('social.servers'));
+  $dat['servers'] = ShareService::servers(Config::array('social.servers'), board_message($context, 'misskey_direct'));
   $dat['encoded_t'] = (string)filter_input_data('GET', 'encoded_t');
   $dat['encoded_u'] = (string)filter_input_data('GET', 'encoded_u');
   $dat['sns_server_radio_cookie'] = (string)filter_input_data('COOKIE', 'sns_server_radio_cookie');
@@ -686,7 +684,7 @@ function submit_share_server(ApplicationContext $context): void {
 
   if (Config::bool('features.csrf')) {
     try {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
@@ -701,7 +699,7 @@ function submit_share_server(ApplicationContext $context): void {
       (string)filter_input_data('POST', 'encoded_u')
     );
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Please select a sharing destination for SNS.' : 'SNSの共有先を選択してください。');
+    render_error($context, board_message($context, 'error.share_destination'));
     return;
   }
 
@@ -1265,7 +1263,7 @@ function search(ApplicationContext $context): void {
     $dat['next'] = $pagination['next'];
     echo $template_engine->render(CATALOGFILE, $dat);
   } catch (InvalidArgumentException $e) {
-    render_error($context, $en ? 'Invalid search criteria.' : '検索条件が不正です。', 400, $e);
+    render_error($context, board_message($context, 'error.search_invalid'), 400, $e);
   } catch (PDOException $e) {
     render_error($context, $en ? 'Database operation failed.' : 'データベース処理に失敗しました。', 500, $e);
   }
@@ -1464,7 +1462,6 @@ function res(ApplicationContext $context): void {
 function paint_form(ApplicationContext $context, string $continuation_type, ?int $reply_to): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
   $usercode = $context->usercode;
   $ctype = null;
   $pch = '';
@@ -1479,7 +1476,7 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
     $tool = "neo";
   }
   if ($tool === 'sneo' && !$dat['use_shipainter_neo']) {
-    render_error($context, $en ? 'ShiPainter NEO is not enabled.' : 'ShiPainter NEO は有効になっていません。', 403);
+    render_error($context, board_message($context, 'error.shipainter_disabled'), 403);
     return;
   }
   $dat['tool'] = $tool;
@@ -1587,16 +1584,24 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       }
     }
 
+    $palette_language = $context->translation ?? new BoardTranslation('ja');
     $DynP = [];
     $arr_pal = [];
     foreach ($lines as $i => $line) {
       $line = charconvert(str_replace(["\r", "\n", "\t"], '', $line));
       list($pid, $pname, $pal[0], $pal[2], $pal[4], $pal[6], $pal[8], $pal[10], $pal[1], $pal[3], $pal[5], $pal[7], $pal[9], $pal[11], $pal[12], $pal[13]) = explode(',', $line);
-      $DynP[] = '<option>' . $pname . '</option>';
+      $DynP[] = '<option>' . $palette_language->paletteName(trim($pname)) . '</option>';
       ksort($pal);
       $arr_pal[] = 'Palettes[' . ($i + 1) . '] = "#' . implode('\n#', $pal) . '";';
     }
-    $dat['palettes'] = $initial_palette . implode('', $arr_pal);
+    $palette_messages = array_filter(
+      $palette_language->ui(),
+      static fn(string $key): bool => (bool)preg_match('/^palette_(name|delete|matrix|current)_/', $key),
+      ARRAY_FILTER_USE_KEY
+    );
+    // dynamicPalette.jsの確認メッセージも、画面と同じ言語にする。
+    $dat['palettes'] = 'window.paletteMessages = ' . json_encode($palette_messages, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';'
+      . $initial_palette . implode('', $arr_pal);
     $dat['palsize'] = count($DynP) + 1;
     $dat['dynp'] = implode('', $DynP);
   }
@@ -1643,7 +1648,7 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
     // 認証済みの投稿番号はセッションに保持する。パスワードをURLやクライアントへ渡さない。
     $authorization = $_SESSION['image_replacement_authorization'] ?? null;
     if (!is_array($authorization) || (int)($authorization['post_id'] ?? 0) !== (int)$no) {
-      render_error($context, $en ? 'Image replacement authorization has expired.' : '画像差し替えの認証が期限切れです。もう一度やり直してください。', 403);
+      render_error($context, board_message($context, 'error.replacement_expired'), 403);
       return;
     }
     $repcode = bin2hex(random_bytes(16));
@@ -1719,7 +1724,7 @@ function open_pch(ApplicationContext $context, string $sp = ""): void {
     $playback = ImageService::animationPlaybackData(Config::string('paths.images'), $pch, (int)($sp ?: Config::int('drawing.animation_speed')));
   } catch (Throwable $e) {
     ApplicationErrorHandler::reportThrowable($e, 'animation-open-error');
-    render_error($context, $context->english ? 'Failed to open animation.' : '動画を開けませんでした。', 404);
+    render_error($context, board_message($context, 'error.animation_open_failed'), 404);
     return;
   }
   $template = $playback['template_type'] === 'tegaki' ? ANIMEFILE_TEGAKI : ANIMEFILE;
@@ -1937,7 +1942,7 @@ function in_continue(ApplicationContext $context): void {
 
   $no = trim((string)filter_input(INPUT_GET, 'no')); // 画像ファイル名なので文字列として取得
   if (!ImageService::isSafePostedImageFilename($no)) {
-    render_error($context, $en ? 'The image does not exist.' : '画像が存在しません。', 404);
+    render_error($context, board_message($context, 'error.image_not_found'), 404);
     return;
   }
 
@@ -1950,7 +1955,7 @@ function in_continue(ApplicationContext $context): void {
     return;
   }
   if (empty($oya) || !is_file(Config::string('paths.images') . $no) || !is_readable(Config::string('paths.images') . $no)) {
-    render_error($context, $en ? 'The image does not exist.' : '画像が存在しません。', 404);
+    render_error($context, board_message($context, 'error.image_not_found'), 404);
     return;
   }
 
@@ -2037,12 +2042,12 @@ function delmode(ApplicationContext $context): void {
   $admin_delete = isset($_POST['admindel']);
   if ($admin_delete) {
     try {
-      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+      RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
     } catch (RequestSecurityException $e) {
       render_error($context, $e->getMessage(), $e->getCode() ?: 403);
     }
     if (!AdminAuth::isAuthenticated(Config::string("admin.password"), Config::int('admin.session_lifetime'))) {
-      render_error($context, $en ? 'Administrator login is required.' : '管理者ログインが必要です。', 403);
+      render_error($context, board_message($context, 'error.admin.login_required'), 403);
     }
     $p_pwd = '';
   }
@@ -2053,12 +2058,11 @@ function delmode(ApplicationContext $context): void {
       __DIR__ . '/backup/delete-staging'
     );
     $service->delete((int)$delno, (string)$p_pwd, $admin_delete);
-    $dat['message'] = $en ? 'Successfully deleted.' : '削除しました。';
   } catch (PostNotFoundException $e) {
-    render_error($context, $en ? 'That post does not exist.' : 'そんな記事ない気がします。', 404);
+    render_error($context, board_message($context, 'error.admin.post_not_found'), 404);
     return;
   } catch (PostAuthorizationException $e) {
-    render_error($context, $en ? 'Invalid password or post number.' : 'パスワードまたは記事番号が違います。', 403);
+    render_error($context, board_message($context, 'error.admin.edit_authorization'), 403);
     return;
   } catch (Throwable $e) {
     render_error($context, $en ? 'Deletion failed.' : '削除に失敗しました。', 500, $e);
@@ -2067,7 +2071,7 @@ function delmode(ApplicationContext $context): void {
   //変数クリア
   unset($delno);
   //header('Location:'.Config::string('site.script_name'));
-  ok($context, $en ? 'Successfully deleted. Switching screen.' : '削除しました。画面を切り替えます。');
+  ok($context, board_message($context, 'delete_success'));
 }
 
 //画像差し替え
@@ -2075,21 +2079,21 @@ function picreplace(ApplicationContext $context): void {
   $en = $context->english;
   // 投稿用CSRF設定が無効でも、画像差し替えは必ずPOST・同一オリジン・トークンを検証する。
   try {
-    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $en);
+    RequestSecurity::assertCurrentCsrfRequest($context->usercode, $context->translation ?? $en);
   } catch (RequestSecurityException $e) {
     render_error($context, $e->getMessage(), $e->getCode() ?: 403);
   }
   $no = filter_input(INPUT_POST, 'no', FILTER_VALIDATE_INT);
   $repcode = filter_input(INPUT_POST, 'repcode');
   if (!$no || !$repcode) {
-    render_error($context, $en ? 'Invalid replacement request.' : '画像差し替えのリクエストが不正です。');
+    render_error($context, board_message($context, 'error.replacement_invalid'));
   }
   $authorization = PostController::replacementAuthorization($context, (int)$no, (string)$repcode);
   $encrypted_password = (string)$authorization['password'];
   $pwd_f = openssl_decrypt($encrypted_password, CRYPT_METHOD, Config::string('security.paint_password'), true, CRYPT_IV);
   if ($pwd_f === false) {
     unset($_SESSION['image_replacement_authorization']);
-    render_error($context, $en ? 'Invalid replacement request.' : '画像差し替えのリクエストが不正です。');
+    render_error($context, board_message($context, 'error.replacement_invalid'));
     return;
   }
   $nsfw_flag = filter_input(INPUT_POST, 'nsfw');
@@ -2098,15 +2102,15 @@ function picreplace(ApplicationContext $context): void {
   $host = gethostbyaddr(RequestInfo::clientIp());
 
   foreach (Config::array("spam.bad_hosts") as $value) { //拒絶host
-    if (preg_match("/$value$/i", $host)) render_error($context, $en ? 'Your host is blocked.' : 'あなたのホストは拒絶されています。', 403);
+    if (preg_match("/$value$/i", $host)) render_error($context, board_message($context, 'error.post_host_blocked'), 403);
   }
 
   $temporary_image = ImageService::findTemporaryImageByReplacementCode(Config::string('paths.temporary'), (string)$repcode);
   if ($temporary_image === null) {
-    render_error($context, $en ? 'No temporary file found.' : 'テンポラリファイルが見つかりませんでした。', 404);
+    render_error($context, board_message($context, 'error.temporary_not_found'), 404);
   }
   if ($temporary_image['user_code'] === '' || !hash_equals($temporary_image['user_code'], $context->usercode)) {
-    render_error($context, $en ? 'This temporary image belongs to another user.' : 'この一時画像の所有者ではありません。', 403);
+    render_error($context, board_message($context, 'error.temporary_forbidden'), 403);
   }
   $filename = $temporary_image['base_name'];
   $imgext = $temporary_image['image_extension'];
@@ -2118,13 +2122,13 @@ function picreplace(ApplicationContext $context): void {
     // 描画開始時の認可だけでは保存しない。途中で投稿や親が非表示になっていないか再確認する。
     $msg_d = $repository->findPublicPost((int)$no);
     if ($msg_d === false) {
-      render_error($context, $en ? 'Post was not found.' : '記事が見つかりません。', 404);
+      render_error($context, board_message($context, 'error.post_not_found'), 404);
       return;
     }
     // 保存時の画像名ではなく、描画を開始した画像名と照合して古い描画による上書きを防ぐ。
     $source_picfile = (string)($authorization['source_picfile'] ?? '');
     if ($source_picfile === '' || !hash_equals($source_picfile, (string)$msg_d['picfile'])) {
-      render_error($context, $en ? 'The image changed while drawing. Please start again.' : '描画中に投稿画像が変更されました。もう一度続きを描く操作からやり直してください。', 409);
+      render_error($context, board_message($context, 'error.image_changed_drawing'), 409);
       return;
     }
     //パスワード照合
@@ -2177,11 +2181,11 @@ function picreplace(ApplicationContext $context): void {
       ImageService::completePostedReplacement($replacement);
       unset($_SESSION['image_replacement_authorization']);
     } else {
-      render_error($context, $en ? 'Invalid password or post number.' : 'パスワードまたは記事番号が違います。', 403);
+      render_error($context, board_message($context, 'error.admin.edit_authorization'), 403);
     }
   } catch (InvalidArgumentException $e) {
     if (is_array($replacement)) ImageService::rollbackPostedReplacement($replacement);
-    render_error($context, $en ? 'Invalid image type.' : '無効な画像タイプです。', 415, $e);
+    render_error($context, board_message($context, 'error.image_type_invalid'), 415, $e);
     return;
   } catch (Throwable $e) {
     if (is_array($replacement)) ImageService::rollbackPostedReplacement($replacement);
@@ -2194,7 +2198,6 @@ function picreplace(ApplicationContext $context): void {
 function editform(ApplicationContext $context, ?int $authorized_post_id = null, ?string $authorized_password = null, bool $authorized_as_admin = false): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
 
   //csrfトークンをセット
   // ライブプレビューは設定にかかわらずCSRFトークンを必要とする。
@@ -2218,7 +2221,7 @@ function editform(ApplicationContext $context, ?int $authorized_post_id = null, 
     $authorization = $service->authorize((int)$edit_no, (string)$post_pwd, $authorized_as_admin);
     $msg = $authorization['post'];
     if ($authorization['role'] === 'owner') {
-      $dat['message'] = $en ? 'Editing mode...' : '編集モード...';
+      $dat['message'] = board_message($context, 'edit_mode');
     } else {
       $dat['message'] = admin_message($context, 'error.admin.editing_mode');
     }
@@ -2948,11 +2951,11 @@ function usrchk(ApplicationContext $context): void {
   try {
     $msg = (new BoardRepository())->findPost((int)$no);
     if ($msg === false) {
-      render_error($context, $en ? 'Post was not found.' : '記事が見つかりません。', 404);
+      render_error($context, board_message($context, 'error.post_not_found'), 404);
       return;
     }
     if ($pwd_f === '') {
-      render_error($context, $en ? 'Please enter the password (deletion key).' : 'パスワード（削除キー）を入力してください。', 400);
+      render_error($context, board_message($context, 'error.password_required'), 400);
       return;
     }
     if (password_verify($pwd_f, $msg['pwd'])) {
@@ -2960,7 +2963,7 @@ function usrchk(ApplicationContext $context): void {
       if (filter_input_data('POST', 'type') === 'rep') {
         // 公開状態の検証後に別セッションが画像を変えた場合も、その画像へ認可を付け替えない。
         if (!hash_equals((string)$msg['picfile'], (string)filter_input(INPUT_POST, 'img'))) {
-          render_error($context, $en ? 'The image changed before drawing started. Please start again.' : '投稿画像が変更されました。もう一度続きを描く操作からやり直してください。', 409);
+          render_error($context, board_message($context, 'error.image_changed_before'), 409);
           return;
         }
         RequestSecurity::startSession();
@@ -2985,7 +2988,7 @@ function usrchk(ApplicationContext $context): void {
     render_error($context, $en ? 'Database operation failed.' : 'データベース処理に失敗しました。', 500, $e);
   }
   if (!$flag) {
-    render_error($context, $en ? 'The password is incorrect.' : 'パスワードが間違っています。', 403);
+    render_error($context, board_message($context, 'error.password_incorrect'), 403);
   }
 }
 
@@ -3074,18 +3077,11 @@ function board_message(ApplicationContext $context, string $key): string {
   return ($context->translation ?? new BoardTranslation($context->english ? 'en' : 'ja'))->message($key);
 }
 
-function board_internal_error(string $id, ?BoardTranslation $translation, bool $english): string {
-  return $translation === null
-    ? ApplicationErrorHandler::publicMessage($id, $english)
-    : $translation->message('error.internal', ['id' => $id, 'date' => substr($id, 0, 8)]);
-}
-
 function render_error(
   ApplicationContext $context, string $mes, int $status = 400, ?Throwable $cause = null, ?string $diagnostic = null
 ): void {
   $template_engine = $context->templates;
   $dat =& $context->data;
-  $en = $context->english;
   if ($context->translation !== null && !headers_sent()) {
     header('Cache-Control: private, no-store');
     header('Content-Language: ' . $context->translation->locale);
@@ -3096,7 +3092,9 @@ function render_error(
   if ($status >= 500) {
     $mes = ApplicationErrorHandler::debugEnabled()
       ? ApplicationErrorHandler::debugHtml($error_id, $mes, $cause)
-      : h(board_internal_error($error_id, $context->translation, $en));
+      : h(ApplicationErrorHandler::publicMessage(
+        $error_id, $context->translation ?? new BoardTranslation($context->english ? 'en' : 'ja')
+      ));
   }
   http_response_code($status);
   $dat['othermode'] = 'err';
@@ -3119,9 +3117,8 @@ function render_bootstrap_error(string $mes, int $status = 400, ?Throwable $caus
     if (ApplicationErrorHandler::debugEnabled()) {
       $mes = ApplicationErrorHandler::debugMessage($error_id, $mes, $cause);
     } else {
-      $default = Config::isLoaded() ? Config::string('site.default_locale') : BoardLocale::DEFAULT;
-      $translation = new BoardTranslation(BoardLocale::resolve($default));
-      $mes = board_internal_error($error_id, $translation, ApplicationBootstrap::english());
+      $translation = BoardTranslation::forRequest();
+      $mes = ApplicationErrorHandler::publicMessage($error_id, $translation);
       header('Content-Language: ' . $translation->locale);
     }
   }
