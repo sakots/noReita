@@ -25,8 +25,10 @@ final class ImageUploadException extends RuntimeException {
  * 取り残さないようにする。
  */
 final class ImageService {
-  private const RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'tgkr'];
-  private const TEMPORARY_RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'tgkr'];
+  private const RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'npch', 'tgkr'];
+  private const TEMPORARY_RELATED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'pch', 'spch', 'dat', 'chi', 'psd', 'npch', 'tgkr'];
+  /** 再生はせず、続きから描くために画像と一緒に保存する作業ファイル */
+  private const WORK_EXTENSIONS = ['psd', 'npch'];
   private const PLAYABLE_ANIMATION_EXTENSIONS = ['pch', 'spch', 'tgkr'];
   private const UPLOADABLE_ANIMATION_EXTENSIONS = ['pch', 'tgkr'];
   /** @var array<string,array{extension:string,label:string,decoder:string,encoder:string}> */
@@ -1595,9 +1597,11 @@ final class ImageService {
         }
       }
     }
-    $psd = $base_name . '.psd';
-    if (is_file($temp_dir . $psd)) {
-      self::copyNewPostFile($temp_dir . $psd, $image_dir . $psd, $permission, $published, $temporary);
+    foreach (self::WORK_EXTENSIONS as $extension) {
+      $work = $base_name . '.' . $extension;
+      if (is_file($temp_dir . $work)) {
+        self::copyNewPostFile($temp_dir . $work, $image_dir . $work, $permission, $published, $temporary);
+      }
     }
     $temporary[] = $metadata_file;
 
@@ -1723,11 +1727,11 @@ final class ImageService {
         $created_files[] = $new_animation_path;
         chmod($new_animation_path, $permission);
       }
-      $psd_source = $temp_dir . $filename . '.psd';
-      if (is_file($psd_source)) {
-        self::copyNewPostFile(
-          $psd_source, $image_dir . $filename . '.psd', $permission, $created_files, $temporary_files
-        );
+      foreach (self::WORK_EXTENSIONS as $extension) {
+        $work = $filename . '.' . $extension;
+        if (is_file($temp_dir . $work)) {
+          self::copyNewPostFile($temp_dir . $work, $image_dir . $work, $permission, $created_files, $temporary_files);
+        }
       }
     } catch (Throwable $e) {
       safe_unlink($work_file);
@@ -1740,8 +1744,10 @@ final class ImageService {
     if ($old_image !== '' && is_file($old_image_path)) $old_files[] = $old_image_path;
     $old_animation_path = $image_dir . basename($old_animation);
     if ($old_animation !== '' && is_file($old_animation_path)) $old_files[] = $old_animation_path;
-    $old_psd_path = $image_dir . pathinfo(basename($old_image), PATHINFO_FILENAME) . '.psd';
-    if ($old_image !== '' && is_file($old_psd_path)) $old_files[] = $old_psd_path;
+    foreach (self::WORK_EXTENSIONS as $extension) {
+      $old_work_path = $image_dir . pathinfo(basename($old_image), PATHINFO_FILENAME) . '.' . $extension;
+      if ($old_image !== '' && is_file($old_work_path)) $old_files[] = $old_work_path;
+    }
 
     return [
       'picfile' => $new_image,

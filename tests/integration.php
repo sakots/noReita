@@ -808,10 +808,16 @@ PHP;
           || preg_match('~"https://oekakibbs\.moe/apps/sneo/s-neo\.js\?\d+"~', $paint_body) !== 1
           || preg_match('~"https://oekakibbs\.moe/apps/sneo/s-neo\.css\?\d+"~', $paint_body) !== 1
           || !str_contains($paint_body, 'name="image_width" value="320"')
+          || !str_contains($paint_body, 'name="thumbnail_type" value="animation"')
+          || !str_contains($paint_body, 'name="neo_max_pch" value="0.0009765625"')
           || str_contains($paint_body, 'neoLoader.js')) return false;
       }
-      [$extra_file_status] = http_request($save_url, $cookies, $save + ['pch' => new CURLFile($picture)]);
-      [$save_status, $save_body] = http_request($save_url, $cookies, $save, ajax: true);
+      [$extra_file_status] = http_request($save_url, $cookies, $save + ['psd' => new CURLFile($picture)]);
+      [$invalid_layers_status] = http_request($save_url, $cookies, $save + ['pch' => new CURLFile($picture)], ajax: true);
+      foreach (glob($webroot . '/shipainter-test-tmp/*') ?: [] as $file) if (is_file($file)) unlink($file);
+      $layers = $root . '/shipainter-neo.npch';
+      file_put_contents($layers, "NPCH\x02\0\0\0{}");
+      [$save_status, $save_body] = http_request($save_url, $cookies, $save + ['pch' => new CURLFile($layers)], ajax: true);
       [$form_status, $form_body] = http_request($base_url . '?mode=piccom', $cookies);
       $metadata = '';
       foreach (glob($webroot . '/shipainter-test-tmp/*.dat') ?: [] as $file) {
@@ -820,7 +826,9 @@ PHP;
           break;
         }
       }
-      return $extra_file_status === 400 && $save_status === 200 && $save_body === 'ok'
+      return $extra_file_status === 400 && $invalid_layers_status === 415
+        && file_get_contents($webroot . '/shipainter-test-tmp/' . $metadata . '.npch') === file_get_contents($layers)
+        && $save_status === 200 && $save_body === 'ok'
         && $form_status === 200 && $metadata !== ''
         && str_contains($form_body, 'name="picfile" value="' . $metadata . '.png"');
     } finally {

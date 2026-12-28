@@ -2862,6 +2862,7 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
 
     file_put_contents($directory . DIRECTORY_SEPARATOR . '100.pch', 'animation');
     file_put_contents($directory . DIRECTORY_SEPARATOR . '100.psd', 'working data');
+    file_put_contents($directory . DIRECTORY_SEPARATOR . '100.npch', 'working data');
     touch($directory . DIRECTORY_SEPARATOR . '100.png', $now - 86401);
     $entries = ImageService::temporaryImageEntries($directory, 1, $now);
     $entries_by_filename = [];
@@ -2873,12 +2874,13 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
     $work_file = ImageService::authorizedTemporaryImage($directory, '100.pch', 'user-a', false);
     $deleted = ImageService::deleteTemporaryImages($directory, ['100.png', '../invalid.png']);
     if (count($entries) !== 2 || !isset($entries_by_filename['100.png']) || !$entries_by_filename['100.png']['expired']
-      || $storage['related_files'] !== 4
-      || $storage['related_bytes'] !== strlen($metadata) + strlen('imageanimationworking data')
-      || $deleted['images'] !== 1 || $deleted['files'] !== 4
+      || $storage['related_files'] !== 5
+      || $storage['related_bytes'] !== strlen($metadata) + strlen('imageanimationworking dataworking data')
+      || $deleted['images'] !== 1 || $deleted['files'] !== 5
       || $deleted['skipped'] !== 0 || is_file($directory . DIRECTORY_SEPARATOR . '100.png')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.dat') || is_file($directory . DIRECTORY_SEPARATOR . '100.pch')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.psd')
+      || is_file($directory . DIRECTORY_SEPARATOR . '100.npch')
       || !is_array($owner_image) || $owner_image['mime_type'] !== 'image/png'
       || $other_user_image !== null || !is_array($admin_image) || $work_file !== null) {
       return false;
@@ -3602,6 +3604,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.dat', 'metadata');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.pch', 'new animation');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.psd', 'new layers');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.npch', 'NPCH new');
   };
 
   try {
@@ -3610,6 +3613,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     imagepng($old_image, $images . DIRECTORY_SEPARATOR . 'old.png');
     file_put_contents($images . DIRECTORY_SEPARATOR . 'old.pch', 'old animation');
     file_put_contents($images . DIRECTORY_SEPARATOR . 'old.psd', 'old layers');
+    file_put_contents($images . DIRECTORY_SEPARATOR . 'old.npch', 'NPCH old');
     $write_source();
 
     // An existing PSD must not be overwritten, nor may a partial replacement survive.
@@ -3651,6 +3655,9 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.png')
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.psd')
       && file_get_contents($images . DIRECTORY_SEPARATOR . 'new.psd') === 'new layers'
+      && !is_file($images . DIRECTORY_SEPARATOR . 'old.npch')
+      && file_get_contents($images . DIRECTORY_SEPARATOR . 'new.npch') === 'NPCH new'
+      && !is_file($temp . DIRECTORY_SEPARATOR . 'new.npch')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'new.psd')
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.pch')
       && is_file($images . DIRECTORY_SEPARATOR . 'new.png')
@@ -3761,6 +3768,7 @@ smoke_test('new post finalization retains drawing metadata after a long User-Age
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.dat', "ip\thost\tagent\t.png\tcode\trep\t100\t160\t\tneo");
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.pch', 'NEO');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.psd', 'PSD');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.npch', 'NPCH');
 
     foreach ([['other-user', 'code'], ['', 'code'], ['code', '']] as [$request_code, $metadata_code]) {
       file_put_contents($temp . '/post.dat', "ip\thost\tagent\t.png\t{$metadata_code}\trep\t100\t160\t\tneo");
@@ -3789,6 +3797,7 @@ smoke_test('new post finalization retains drawing metadata after a long User-Age
       && is_file($images . DIRECTORY_SEPARATOR . $result['thumbnail'])
       && is_file($images . DIRECTORY_SEPARATOR . 'post.pch')
       && is_file($images . DIRECTORY_SEPARATOR . 'post.psd')
+      && is_file($images . DIRECTORY_SEPARATOR . 'post.npch')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'post.psd')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'post.dat');
   } finally {

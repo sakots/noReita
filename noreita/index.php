@@ -1687,7 +1687,16 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       'url_exit' => $exit,
       'send_header' => 'usercode=' . $usercode . ($reply_to !== null ? '&resto=' . $reply_to : ''),
     ];
-    if (isset($dat['imgfile'])) $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
+    // 上限を超えたレイヤーはサーバーが拒否するため、描画アプリ側で送る前に確認させる。
+    $dat['shipainter_neo_params'] += [
+      'thumbnail_type' => 'animation',
+      'neo_max_pch' => (string)(Config::int('limits.paint_work_kb') / 1024),
+    ];
+    if (isset($dat['imgfile'])) {
+      $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
+      $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';
+      if (is_file($layer_file)) $dat['shipainter_neo_params']['pch_file'] = $layer_file;
+    }
   }
   $paint_template = in_array($tool, ['chicken', 'klecks', 'tegaki', 'axnos'], true) ? PAINTFILE_BE : PAINTFILE;
   echo $template_engine->render($paint_template, $dat);
