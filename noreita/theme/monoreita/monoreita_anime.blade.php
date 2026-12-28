@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 
 <head>
   <meta charset="utf-8">
@@ -29,13 +29,13 @@
   <header>
     <h1><a href="{{$self}}">{{$board_title}}</a></h1>
     <div>
-      <a href="{{$home}}" target="_top">[ホーム]</a>
+      <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
       @include('components.monoreita_adminSession')
     </div>
     <hr>
     <section>
       <p class="top menu">
-        <a href="{{$self}}">[トップ]</a>
+        <a href="{{$self}}">[{{ $ui['top'] }}]</a>
       </p>
     </section>
     <hr>
@@ -70,7 +70,7 @@
             }
           };
           };
-          loadPaintBbsNeo({!! json_encode($neo_dir, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}, {!! json_encode($neo_github_api, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}, window.configurePaintBbsNeo);
+          loadPaintBbsNeo({!! json_encode($neo_dir, JSON_HEX_TAG) !!}, {!! json_encode($neo_github_api, JSON_HEX_TAG) !!}, window.configurePaintBbsNeo);
         </script>
       </div>
       @endif

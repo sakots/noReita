@@ -1,9 +1,11 @@
 # エラーの調査手順
 
+日本語 · [English](en/errors.md) · [简体中文](zh-Hans/errors.md) · [繁體中文](zh-Hant/errors.md) · [한국어](ko/errors.md) · [Español](es/errors.md) · [Português](pt/errors.md)
+
 noReitaは本番画面へPHPの内部パス、例外メッセージ、スタックトレースを表示しません。内部エラーが発生すると、利用者には発生日と照合用IDを表示します。
 
 ```text
-発生日: 20260728 / エラーID: 20260728123456-a1b2c3d4
+内部エラーが発生しました。発生日: 20260728 / 設置者へ次のエラーIDをお知らせください: 20260728123456-a1b2c3d4
 ```
 
 ## 設置者が確認する場所

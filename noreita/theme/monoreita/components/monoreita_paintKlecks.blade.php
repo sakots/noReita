@@ -90,21 +90,13 @@
               const HttpStatusMessage = getHttpStatusMessage(response.status);
 
               return alert(
-                @if (isset($en))
-                  `Your picture upload failed!\nPlease try again!\n( HTTP status code ${response.status} : ${HttpStatusMessage} )`
-                @else
-                  `投稿に失敗。\n時間を置いて再度投稿してみてください。\n( HTTPステータスコード ${response.status} : ${HttpStatusMessage} )`
-                @endif
+                {!! json_encode($ui['app_post_failed'], JSON_HEX_TAG) !!} + `\n( HTTP ${response.status} : ${HttpStatusMessage} )`
               );
             }
           })
           .catch((error) => {
             return alert(
-              @if (isset($en))
-                'Server or line is unstable.\nPlease try again!'
-              @else
-                'サーバまたは回線が不安定です。\n時間を置いて再度投稿してみてください。'
-              @endif
+              {!! json_encode($ui['app_unstable'], JSON_HEX_TAG) !!}
             );
           })
         }
@@ -112,25 +104,7 @@
           const TotalSiz = ((png.size + psd.size) / 1024 / 1024).toFixed(3);
           const max_pch = Number(2000); // 最大サイズ
           if (max_pch && TotalSiz > max_pch) {
-            return alert(`
-              @if (isset($en))
-                File size is too large.
-              @else
-                ファイルサイズが大きすぎます。
-              @endif \n
-              @if (isset($en))
-                limit size
-              @else
-                制限値
-              @endif
-              :${max_pch}MB \n
-              @if (isset($en))
-                Current size
-              @else
-                現在値
-              @endif
-              :${TotalSiz}MB
-            `)
+            return alert({!! json_encode($ui['app_file_too_large'], JSON_HEX_TAG) !!}.replace('{limit}', max_pch).replace('{size}', TotalSiz));
           }
           const formData = new FormData();
           formData.append("picture", png, 'blob');
@@ -275,11 +249,7 @@
           height: {{$pich}},
           layers: [{
             name:
-            @if (isset($en))
-              'Background'
-            @else
-              '背景'
-            @endif,
+            {!! json_encode($ui['klecks_background'], JSON_HEX_TAG) !!},
             opacity: 1,
             mixModeStr: 'source-over',
             image: backgroundCanvas
@@ -293,11 +263,7 @@
       } catch (error) {
         console.error('klecks初期化エラー:', error);
         klecks.initError(
-          @if (isset($en))
-            'failed to initialize klecks'
-          @else
-            'klecksの初期化に失敗しました。'
-          @endif
+          {!! json_encode($ui['klecks_failed'], JSON_HEX_TAG) !!}
         );
       }
     })();

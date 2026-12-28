@@ -334,3 +334,7 @@ php plugins/check-theme.php --root=noreita --theme=eda
 php plugins/check-theme.php --root=noreita --theme=monoreita
 git diff --check
 ```
+
+## 資料の翻訳
+
+`docs/en/`、`docs/zh-Hans/`、`docs/zh-Hant/`、`docs/ko/`、`docs/es/`、`docs/pt/` に、READMEと利用者・設置者向けの資料の翻訳を置いています。日本語版が元です。日本語版を直したら、同じ変更で各言語版の該当箇所も直してください。「しくみ」「開発」と更新履歴は日本語だけです。

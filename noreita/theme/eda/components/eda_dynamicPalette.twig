@@ -3,13 +3,13 @@
     <fieldset class="fit-controls">
       <legend>FIT!</legend>
       <input class="button" type="button" value="← FIT →" data-fit-start aria-expanded="false" aria-controls="appstage">
-      <input class="button" type="button" value="通常表示に戻る" data-fit-exit>
+      <input class="button" type="button" value="{{ ui.fit_exit }}" data-fit-exit>
     </fieldset>
     <fieldset>
       <legend>TOOL</legend>
-      <input class="button" type="button" value="左" onclick="Neo.setToolSide(true)">
-      <input class="button" type="button" value="右" onclick="Neo.setToolSide(false)">
-      手ぶれ
+      <input class="button" type="button" value="{{ ui.tool_left }}" onclick="Neo.setToolSide(true)">
+      <input class="button" type="button" value="{{ ui.tool_right }}" onclick="Neo.setToolSide(false)">
+      {{ ui.stabilizer }}
       <select onchange="Neo.setStabilizeLevel(this.value)">
         <option value="0" selected>0</option>
         <option value="1">1</option>
@@ -23,26 +23,26 @@
   <fieldset>
     <legend>PALETTE</legend>
     <select class="form palette_set" name="select" size="13" onChange="setPalette()" id="palnames">
-      <option>一時パレット</option>
+      <option>{{ ui.palette_temporary }}</option>
       {% if dynp %}
         {{ dynp|raw }}
       {% endif %}
     </select><br>
-    <input class="button" type="button" value="一時保存" onClick="PaletteSave()"><br>
-    <input class="button" type="button" value="作成" onClick="PaletteNew()">
-    <input class="button" type="button" value="変更" onClick="PaletteRenew()">
-    <input class="button" type="button" value="削除" onClick="PaletteDel()"><br>
-    <input class="button" type="button" value="明＋" onClick="P_Effect(10)">
-    <input class="button" type="button" value="明－" onClick="P_Effect(-10)">
-    <input class="button" type="button" value="反転" onClick="P_Effect(255)">
+    <input class="button" type="button" value="{{ ui.palette_save }}" onClick="PaletteSave()"><br>
+    <input class="button" type="button" value="{{ ui.palette_new }}" onClick="PaletteNew()">
+    <input class="button" type="button" value="{{ ui.palette_change }}" onClick="PaletteRenew()">
+    <input class="button" type="button" value="{{ ui.delete }}" onClick="PaletteDel()"><br>
+    <input class="button" type="button" value="{{ ui.palette_lighter }}" onClick="P_Effect(10)">
+    <input class="button" type="button" value="{{ ui.palette_darker }}" onClick="P_Effect(-10)">
+    <input class="button" type="button" value="{{ ui.palette_invert }}" onClick="P_Effect(255)">
   </fieldset>
   <fieldset>
     <legend>MATRIX</legend>
     <form>
       <select class="form" name="m_m">
-        <option value="0">全体</option>
-        <option value="1">現在</option>
-        <option value="2">追加</option>
+        <option value="0">{{ ui.matrix_all }}</option>
+        <option value="1">{{ ui.matrix_current }}</option>
+        <option value="2">{{ ui.matrix_add }}</option>
       </select>
       <input type="button" class="button" name="m_g" value="GET" onclick="PaletteMatrixGet()">
       <input type="button" class="button" name="m_h" value="SET" onclick="PaletteMatrixSet()">

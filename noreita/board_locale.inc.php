@@ -8,6 +8,9 @@ final class BoardLocale {
     'en' => 'English',
     'zh-Hans' => '简体中文',
     'zh-Hant' => '繁體中文',
+    'ko' => '한국어',
+    'es' => 'Español',
+    'pt' => 'Português',
   ];
 
   public static function resolve(string $default = self::DEFAULT): string {
@@ -24,7 +27,7 @@ final class BoardLocale {
       if ($weight <= $best_weight) continue;
       $segments = explode('-', $parts[1]);
       $candidate = match ($segments[0]) {
-        'ja', 'en' => $segments[0],
+        'ja', 'en', 'ko', 'es', 'pt' => $segments[0],
         'zh' => match ($segments[1] ?? '') {
           'hant', 'tw', 'hk', 'mo' => 'zh-Hant',
           default => 'zh-Hans',

@@ -205,6 +205,16 @@ smoke_test('eda Twig theme templates compile', static function (): bool {
   }
 });
 
+smoke_test('monoreita templates compile to valid PHP with pipes enabled', static function (): bool {
+  $theme = dirname(__DIR__) . '/noreita/theme/monoreita';
+  $blade = new \eftec\bladeone\BladeOne($theme, sys_get_temp_dir(), \eftec\bladeone\BladeOne::MODE_AUTO);
+  $blade->pipeEnable = true;
+  foreach ([...glob($theme . '/*.blade.php'), ...glob($theme . '/components/*.blade.php')] as $template) {
+    token_get_all($blade->compileString((string)file_get_contents($template)), TOKEN_PARSE);
+  }
+  return true;
+});
+
 smoke_test('asynchronous paint replacements display the returned edit form', static function (): bool {
   $root = dirname(__DIR__) . '/noreita/theme';
   $templates = [

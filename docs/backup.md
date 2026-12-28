@@ -1,15 +1,17 @@
 # バックアップ・復元手順
 
+日本語 · [English](en/backup.md) · [简体中文](zh-Hans/backup.md) · [繁體中文](zh-Hant/backup.md) · [한국어](ko/backup.md) · [Español](es/backup.md) · [Português](pt/backup.md)
+
 ## 障害や誤削除に
 
 最低限、次を一緒に保存します。
 
 - `config.local.php`
 - `reita.db`などのSQLiteデータベースファイル
-- `img/`、`thumb/`、`thumbnail/`、`webp/`、`avif/`の各ディレクトリ
+- `img/`、`thumbnail/`の各ディレクトリ
 - 必要なら描画アニメーション・PSDなどの保存先
 
-SQLiteは稼働中にDBファイルだけコピーすると、WAL使用時に最新データが含まれない可能性があります。そのため、管理モード停止中にコピーするか、SQLiteのバックアップ機能を使う手順が必要です。
+SQLiteは稼働中にDBファイルだけコピーすると、WAL使用時に最新データが含まれない可能性があります。そのため、掲示板を止めている間にコピーするか、SQLiteのバックアップ機能を使う手順が必要です。
 
 ## DBマイグレーション時の自動バックアップ
 

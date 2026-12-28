@@ -54,11 +54,7 @@
             console.error('Tegaki drawing save failed:', response.status, text);
 
             return showAlert(
-              {% if en is defined %}
-                `Your picture upload failed!\nPlease try again!\n( HTTP status code ${response.status} : ${HttpStatusMessage} )`
-              {% else %}
-                `投稿に失敗。\n時間を置いて再度投稿してみてください。\n( HTTPステータスコード ${response.status} : ${HttpStatusMessage} )`
-              {% endif %}
+              {{ ui.app_post_failed|json_encode|raw }} + `\n( HTTP ${response.status} : ${HttpStatusMessage} )`
             );
           }
           console.log(text);
@@ -69,15 +65,11 @@
             Tegaki.hide(); //｢このサイトを離れますか?｣を解除
             return window.location.href = "{{ self }}?mode={{ mode|raw }}" + (resto ? "&resto=" + resto : "");
           }
-          return showAlert(text || '投稿に失敗しました。');
+          return showAlert(text || {{ ui.app_post_failed|json_encode|raw }});
         })
         .catch((error) => {
           return showAlert(
-            {% if en is defined %}
-              'Server or line is unstable.\nPlease try again!'
-            {% else %}
-              'サーバまたは回線が不安定です。\n時間を置いて再度投稿してみてください。'
-            {% endif %}
+            {{ ui.app_unstable|json_encode|raw }}
           );
         })
       }
@@ -110,7 +102,7 @@
             const text = await response.text();
             if (!response.ok || text.startsWith("error\n")) {
               console.error('Tegaki image replacement failed:', response.status, text);
-              return showAlert(text || '画像の差し替えに失敗しました。');
+              return showAlert(text || {{ ui.app_replace_failed|json_encode|raw }});
             }
             Tegaki.hide(); //｢このサイトを離れますか?｣を解除
             // picrepは編集フォームのHTMLを返すため、非同期保存後にその画面へ切り替える。
@@ -130,7 +122,7 @@
       Tegaki.flatten().toBlob(
         function(blob) {
           if (!(blob instanceof Blob) || blob.size < 1) {
-            return showAlert('画像を作成できませんでした。ページを再読み込みして、もう一度お試しください。');
+            return showAlert({{ ui.app_image_failed|json_encode|raw }});
           }
           // 続き描きではsaveReplayがfalseであり、リプレイ記録器は生成されない。
           const tgkr = Tegaki.saveReplay && Tegaki.replayRecorder

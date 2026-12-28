@@ -1,5 +1,7 @@
 # noReitaのテーマ作成
 
+日本語 · [English](en/themes.md) · [简体中文](zh-Hans/themes.md) · [繁體中文](zh-Hant/themes.md) · [한국어](ko/themes.md) · [Español](es/themes.md) · [Português](pt/themes.md)
+
 noReita v4.2以降では、既存テーマを親に指定する簡易テーマを推奨します。
 簡易テーマで必須のファイルは`theme.php`だけです。配色も変更する場合は、任意の
 `theme.css`を追加します。

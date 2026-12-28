@@ -1,5 +1,7 @@
 # 必要環境 / requirements
 
+日本語 · [English](en/requirements.md) · [简体中文](zh-Hans/requirements.md) · [繁體中文](zh-Hant/requirements.md) · [한국어](ko/requirements.md) · [Español](es/requirements.md) · [Português](pt/requirements.md)
+
 noReitaが動作するサーバー条件
 
 ## 対応PHPバージョン
@@ -19,7 +21,7 @@ AVIF非対応のサーバーではフォームの候補から除外され、送�
 
 ## Composer依存ライブラリ
 
-Twig v3.31.1以降とBladeOne v5.0以降をComposerで管理しています。既定の`eda`テーマはTwigを使用するため、Twigを含む`vendor/`が必要です。`monoreita`テーマはBladeOneを使用します。ソースコードから設置・開発する場合は、事前に次を実行してください。
+Twig v3.32.1以降とBladeOne v5.0以降をComposerで管理しています。既定の`eda`テーマはTwigを使用するため、Twigを含む`vendor/`が必要です。`monoreita`テーマはBladeOneを使用します。ソースコードから設置・開発する場合は、事前に次を実行してください。
 
 ```bash
 composer install --working-dir=noreita --no-dev --prefer-dist
@@ -83,8 +85,6 @@ Windowsでは`chmod()`と`fileperms()`の数値がPOSIX権限を正確に表さ�
 noReitaのルートディレクトリ全体をPHPから書き込み可能にする必要はありません。DBと上記の実行時ディレクトリだけに書き込み権限を与えてください。既存の権限が設定値と異なる場合にだけ`chmod()`を試行します。レンタルサーバーが`chmod()`を禁止していても、現在の権限が設定値より狭く、PHPから読み書き可能なら起動を継続します。設定値にない権限が付いていて安全性を確保できない場合は起動を拒否します。
 
 v3.7.0以前の`config.php`にあった`0606`と`0707`は安全な初期値ではないため廃止しました。v3からの移行時は`scripts/migrate-config-v3.php`を使用してください。
-
-## GDが対応する画像形式
 
 ## PHPのアップロード容量・メモリ上限の目安
 

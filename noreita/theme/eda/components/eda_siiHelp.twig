@@ -1,4 +1,4 @@
-<div class="thread siihelp">
+<div class="thread siihelp" lang="ja">
   <p>
     ミスしてページを変えたりウインドウを消してしまったりした場合は落ちついて同じキャンバスの幅で編集ページを開きなおしてみて下さい。大抵は残っています。
   </p>

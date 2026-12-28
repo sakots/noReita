@@ -63,8 +63,8 @@
       draftImageFile: '{{$imgfile}}',
       headerText: HEADER_TEXT,
       expansionTab: {
-        name: @if (isset($en)) 'Help' @else 'ヘルプ' @endif,
-        msg: '説明書（ニコニコ大百科のAXNOS Paint:ヘルプの記事）を別タブで開きます。',
+        name: {!! json_encode($ui['app_help'], JSON_HEX_TAG) !!},
+        msg: {!! json_encode($ui['axnos_help'], JSON_HEX_TAG) !!},
         link: 'https://dic.nicovideo.jp/id/5703111',
       },
       postForm: {
@@ -78,7 +78,7 @@
           // 文章はユーザー辞書を使用して書き換えが可能
         },
       },
-      dictionary: @if (isset($en)) "{{$axnos_dir}}en.txt?{{$stime}}" @else null @endif,
+      dictionary: @if (($ui_locale ?? 'ja') !== 'ja') "{{$axnos_dir}}en.txt?{{$stime}}" @else null @endif,
       post: axnospaint_post,
     });
 
@@ -139,22 +139,14 @@
               resolve(false);
               const HttpStatusMessage = getHttpStatusMessage(response.status);
               return alert(
-                @if (isset($en))
-                  `Your picture upload failed!\nPlease try again!\n( HTTP status code ${response.status} : ${HttpStatusMessage} )`
-                @else
-                  `投稿に失敗。\n時間を置いて再度投稿してみてください。\n( HTTPステータスコード ${response.status} : ${HttpStatusMessage} )`
-                @endif
+                {!! json_encode($ui['app_post_failed'], JSON_HEX_TAG) !!} + `\n( HTTP ${response.status} : ${HttpStatusMessage} )`
               );
             }
           })
           .catch((error) => {
             resolve(false);
             return alert(
-              @if (isset($en))
-                'Server or line is unstable.\nPlease try again!'
-              @else
-                'サーバまたは回線が不安定です。\n時間を置いて再度投稿してみてください。'
-              @endif
+              {!! json_encode($ui['app_unstable'], JSON_HEX_TAG) !!}
             );
           })
         }

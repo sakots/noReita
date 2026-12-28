@@ -2,7 +2,7 @@
   $post_image_alt = ($post['image_alt'] ?? '') !== '' ? $post['image_alt'] : ($post['sub'] ?? '');
 @endphp
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,15 +45,15 @@
   <header id="header">
     <h1><a href="{{$self}}">{{$board_title}}</a></h1>
     <div>
-      <a href="{{$home}}" target="_top">[ホーム]</a>
+      <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
       @include('components.monoreita_adminSession')
     </div>
     <hr>
     <div>
       <section>
         <p class="top menu">
-          <a href="{{$self}}">[トップ]</a>
-          <a href="{{$self}}?mode=catalog">[カタログ]</a>
+          <a href="{{$self}}">[{{ $ui['top'] }}]</a>
+          <a href="{{$self}}?mode=catalog">[{{ $ui['catalog'] }}]</a>
           <a href="#footer">[↓]</a>
         </p>
       </section>
@@ -68,13 +68,13 @@
   <main>
     <div>
       <section class="thread">
-        <h3 class="oyat">この投稿をMisskeyにノートするにはパスワードを入力してください。</h3>
+        <h3 class="oyat">{{ $ui['misskey_password_prompt'] }}</h3>
         <form action="./" method="POST">
           <input type="hidden" name="mode" value="misskey_note_edit_form">
           <input type="hidden" name="no" value="{{ $no }}">
           <input type="hidden" name="token" value="{{ $token }}">
-          <label>パスワード <input type="password" name="pwd" autocomplete="off"></label>
-          <button type="submit"><span class="simple-icons--misskey"></span> ノート</button>
+          <label>{{ $ui['delete_password'] }} <input type="password" name="pwd" autocomplete="off"></label>
+          <button type="submit"><span class="simple-icons--misskey"></span> {{ $ui['misskey_note'] }}</button>
         </form>
       </section>
     </div>
@@ -85,7 +85,7 @@
   <main>
     <div>
       <section class="thread">
-        <h3 class="oyat">Misskeyにノートする内容を設定してください。</h3>
+        <h3 class="oyat">{{ $ui['misskey_edit'] }}</h3>
         <hr>
         {{-- 投稿情報の表示 --}}
         <div class="post">
@@ -101,7 +101,7 @@
           </div>
           @endif
           <p class="comment">{{ $post['com'] }}</p>
-          <p class="painttime">描画時間 : {{ $post['utime'] }} tool : {{ $post['tool'] }}</p>
+          <p class="painttime">{{ $ui['draw_time'] }}{{ $post['utime'] }} tool : {{ $post['tool'] }}</p>
         </div>
         <hr>
         <div class="thfoot">
@@ -115,21 +115,21 @@
             <input type="hidden" name="token" value="{{ $token }}">
 
             <div class="form-group">
-              <label for="com">コメント</label>
+              <label for="com">{{ $ui['comment'] }}</label>
               <textarea name="com" id="com" rows="5" cols="48" wrap="soft">{{ $post['com'] }}</textarea>
             </div>
 
             <div class="form-group">
               <label>
                 <input type="checkbox" name="show_painttime" value="1" checked>
-                描画時間を表示
+                {{ $ui['misskey_show_time'] }}
               </label>
             </div>
 
             <div class="form-group">
               <label>
                 <input type="checkbox" name="article_url_link" value="1" checked>
-                記事へのリンクを表示
+                {{ $ui['misskey_show_link'] }}
               </label>
             </div>
 
@@ -137,18 +137,18 @@
             <div class="form-group">
               <label>
                 <input type="checkbox" name="hide_thumbnail" value="1" {{$misskey_sensitive_checked}} {{$misskey_sensitive_disabled}}>
-                センシティブな画像として投稿
+                {{ $ui['misskey_sensitive'] }}
               </label>
-              <small>掲示板でNSFWに設定された画像は、共有先でもセンシティブ扱いになります。</small>
+              <small>{{ $ui['misskey_sensitive_help'] }}</small>
               <div class="cw-input" style="display: none;">
-                <label for="cw">注釈</label>
-                <input type="text" name="cw" id="cw" size="48" maxlength="100" placeholder="センシティブな画像の注釈を入力">
+                <label for="cw">{{ $ui['misskey_cw'] }}</label>
+                <input type="text" name="cw" id="cw" size="48" maxlength="100" placeholder="{{ $ui['misskey_cw_placeholder'] }}">
               </div>
             </div>
             @endif
 
             <div class="form-group">
-              <h3 class="oyat">Misskeyサーバーを選択</h3>
+              <h3 class="oyat">{{ $ui['misskey_server'] }}</h3>
               <div class="server-list">
                 @foreach ($misskey_servers as $server)
                 <div class="server-option">
@@ -158,7 +158,7 @@
                 @endforeach
                 <div class="server-option">
                   <input type="radio" name="misskey_server_radio" value="direct" id="server_direct">
-                  <label for="server_direct">直接入力</label>
+                  <label for="server_direct">{{ $ui['misskey_direct'] }}</label>
                   <input type="text" name="misskey_server_direct_input" placeholder="https://example.com">
                 </div>
               </div>
@@ -166,7 +166,7 @@
 
             <div class="form-group">
               <button type="submit">
-                <span class="simple-icons--misskey"></span> Misskeyに投稿
+                <span class="simple-icons--misskey"></span> {{ $ui['share_misskey'] }}
               </button>
             </div>
           </form>
@@ -192,15 +192,15 @@
   <main>
     <div>
       <section class="thread">
-        <h3 class="oyat">Misskeyへの投稿が完了しました</h3>
+        <h3 class="oyat">{{ $ui['misskey_done_title'] }}</h3>
         <hr>
         <div class="thfoot">
-          <p>画像の投稿が完了しました。</p>
+          <p>{{ $ui['misskey_done'] }}</p>
           <p>
-            <a href="{{$self}}?mode=res&amp;res={{$no}}">記事に戻る</a>
+            <a href="{{$self}}?mode=res&amp;res={{$no}}">{{ $ui['misskey_back_post'] }}</a>
           </p>
           <p>
-            <a href="{{$self}}">掲示板に戻る</a>
+            <a href="{{$self}}">{{ $ui['misskey_back_board'] }}</a>
           </p>
         </div>
       </section>
@@ -212,7 +212,7 @@
   <main>
     <div>
       <section class="thread">
-        <h3 class="oyat">この画像をMisskeyにノートします。パスワードを入力してください。</h3>
+        <h3 class="oyat">{{ $ui['misskey_image_prompt'] }}</h3>
         <hr>
         @if (isset($post['picfile']))
         <div class="post">
@@ -239,7 +239,7 @@
             <input type="password" name="pwd" value="{{$pwd_cookie}}" autocomplete="off">
             <input type="hidden" name="mode" value="misskey_note_edit_form">
             <button type="submit">
-              <span class="simple-icons--misskey"></span> ノート
+              <span class="simple-icons--misskey"></span> {{ $ui['misskey_note'] }}
             </button>
           </form>
         </div>

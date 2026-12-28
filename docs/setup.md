@@ -1,5 +1,7 @@
 # noReitaの設置
 
+日本語 · [English](en/setup.md) · [简体中文](zh-Hans/setup.md) · [繁體中文](zh-Hant/setup.md) · [한국어](ko/setup.md) · [Español](es/setup.md) · [Português](pt/setup.md)
+
 掲示板を新規に設置する方向けの手順です。既存の掲示板には[更新手順](update.md)を使ってください。
 
 1. [必要環境](requirements.md)で、PHP 8.2以上、必要な拡張、SQLiteのバージョン、アクセス拒否設定を確認します。

@@ -1861,6 +1861,15 @@ PHP;
           [$status, $body] = http_request($thread_url, $jar, accept_language: 'ja');
           if ($status !== 200 || !str_contains($body, '<html lang="en"')
             || !str_contains($body, $reply_url_marker)) return false;
+          foreach (['ko' => '카탈로그', 'es' => 'Catálogo', 'pt' => 'Catálogo'] as $locale => $label) {
+            http_request($base_url, $jar, $selection + ['locale' => $locale]);
+            [$status, $body] = http_request($base_url . '?mode=catalog', $jar);
+            if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains(html_entity_decode($body), '<p>' . $label . '</p>')) return false;
+            [$status, $body] = http_request($base_url . '?mode=search&target=all&search=%22%3Cx', $jar);
+            if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, '&quot;&lt;x')) return false;
+            [$status, $body] = http_request($base_url, $jar, ['mode' => 'paint', 'tools' => 'neo', 'picw' => '320', 'pich' => '330']);
+            if ($status !== 200 || !str_contains($body, '<html lang="' . $locale . '"') || !str_contains($body, 'siihelp" lang="ja"')) return false;
+          }
           http_request($base_url, $jar, $selection + ['locale' => 'zh-Hans']);
           [$status, $body] = http_request($base_url, $jar, ['mode' => 'reply', 'resto' => $shared_thread_id]);
           return $status === 403 && str_contains($body, '<html lang="zh-Hans"')

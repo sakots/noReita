@@ -1,5 +1,7 @@
 # 公開JSON API（api.php）
 
+日本語 · [English](en/api.md) · [简体中文](zh-Hans/api.md) · [繁體中文](zh-Hant/api.md) · [한국어](ko/api.md) · [Español](es/api.md) · [Português](pt/api.md)
+
 `noreita/api.php` は、Reactなどのクライアントから公開投稿を取得するためのAPIです。
 投稿・編集・削除はできません。APIのバージョンは、成功レスポンスの `api_version: "v1"` で確認できます。
 

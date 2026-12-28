@@ -1,5 +1,7 @@
 # 困ったときは
 
+日本語 · [English](en/troubleshooting.md) · [简体中文](zh-Hans/troubleshooting.md) · [繁體中文](zh-Hant/troubleshooting.md) · [한국어](ko/troubleshooting.md) · [Español](es/troubleshooting.md) · [Português](pt/troubleshooting.md)
+
 ## 掲示板を使う方
 
 | 症状 | 確認すること |
