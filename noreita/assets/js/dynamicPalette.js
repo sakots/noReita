@@ -36,6 +36,11 @@ class DynamicPaletteManager {
 		window.ColorPickerToGradation = this.ColorPickerToGradation.bind(this);
 	}
 
+	// 画面と同じ言語の文を返す。{name} などは値に置き換える。
+	message(key, fallback, values = {}) {
+		return (window.paletteMessages?.[key] ?? fallback).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+	}
+
 	// パレットデータを設定
 	setPaletteData(paletteData) {
 		if (paletteData && Array.isArray(paletteData)) {
@@ -72,7 +77,8 @@ class DynamicPaletteManager {
 		this.Palettes[s.length] = p;
 		this.customP++;
 		
-		const str = prompt("パレット名", "パレット " + this.customP);
+		const str = prompt(this.message('palette_name_prompt', "パレット名"),
+			this.message('palette_name_default', "パレット {count}", { count: this.customP }));
 		if (str == null || str === "") {
 			this.customP--;
 			return;
@@ -100,7 +106,7 @@ class DynamicPaletteManager {
 		
 		if (i === -1) return;
 		
-		const flag = confirm("「" + s.options[i].text + "」を削除してよろしいですか？");
+		const flag = confirm(this.message('palette_delete_confirm', "「{name}」を削除してよろしいですか？", { name: s.options[i].text }));
 		if (!flag) return;
 		
 		s.options[i] = null;
@@ -165,11 +171,11 @@ class DynamicPaletteManager {
 					}
 					n++;
 				}
-				alert("パレット数：" + c + "\nパレットマトリクスを取得しました");
+				alert(this.message('palette_matrix_copied', "パレット数：{count}\nパレットマトリクスを取得しました", { count: c }));
 				break;
 			case 1:
 				t.value = "!Palette\n" + String(await document.paintbbs.getColors());
-				alert("現在使用されているパレット情報を取得しました");
+				alert(this.message('palette_current_copied', "現在使用されているパレット情報を取得しました"));
 				break;
 		}
 		t.value = t.value.trim() + "\n!Matrix";
@@ -178,19 +184,18 @@ class DynamicPaletteManager {
 	// パレットマトリクス設定
 	PaletteMatrixSet() {
 		const m = document.Palette.m_m.selectedIndex;
-		const str = "パレットマトリクスをセットします。";
 		let flag;
 		
 		switch (m) {
 			case 0:
 			default:
-				flag = confirm(str + "\n現在の全パレット情報は失われますがよろしいですか？");
+				flag = confirm(this.message('palette_matrix_all', "パレットマトリクスをセットします。\n現在の全パレット情報は失われますがよろしいですか？"));
 				break;
 			case 1:
-				flag = confirm(str + "\n現在使用しているパレットと置き換えますがよろしいですか？");
+				flag = confirm(this.message('palette_matrix_current', "パレットマトリクスをセットします。\n現在使用しているパレットと置き換えますがよろしいですか？"));
 				break;
 			case 2:
-				flag = confirm(str + "\n現在のパレット情報に追加しますがよろしいですか？");
+				flag = confirm(this.message('palette_matrix_append', "パレットマトリクスをセットします。\n現在のパレット情報に追加しますがよろしいですか？"));
 				break;
 		}
 		
@@ -208,7 +213,7 @@ class DynamicPaletteManager {
 
 	// パレットマトリクスヘルプ
 	PaletteMatrixHelp() {
-		alert("★PALETTE MATRIX\nパレットマトリクスとはパレット情報を列挙したテキストを用いる事により\n自由なパレット設定を使用する事が出来ます。\n\n□マトリクスの取得\n1)「取得」ボタンよりパレットマトリクスを取得します。\n2)取得された情報が下のテキストエリアに出ます、これを全てコピーします。\n3)このマトリクス情報をテキストとしてファイルに保存しておくなりしましょう。\n\n□マトリクスのセット\n1）コピーしたマトリクスを下のテキストエリアに貼り付け(ペースト)します。\n2)ファイルに保存してある場合は、それをコピーし貼り付けます。\n3)「セット」ボタンを押せば保存されたパレットが使用できます。\n\n余分な情報があるとパレットが正しくセットされませんのでご注意下さい。");
+		alert(this.message('palette_matrix_help', "★PALETTE MATRIX\nパレットの情報を並べたテキストを使って、自由なパレットを設定できます。\n\n□マトリクスの取得\n1) 「GET」ボタンを押します。\n2) 下の欄に出た情報をすべてコピーします。\n3) テキストファイルなどに保存しておきます。\n\n□マトリクスのセット\n1) 保存しておいた情報を下の欄に貼り付けます。\n2) 「SET」ボタンを押します。"));
 	}
 
 	// パレット設定
@@ -220,7 +225,7 @@ class DynamicPaletteManager {
 		const l = se.length;
 		
 		if (l < 1) {
-			alert("マトリクス情報がありません。");
+			alert(this.message('palette_matrix_empty', "マトリクス情報がありません。"));
 			return;
 		}
 		

@@ -19,28 +19,29 @@ if (!class_exists('Database', false)) {
 	require_once(__DIR__.'/database.inc.php');
 }
 
-const CONNECT_MISSKEY_API_VER = 20261004;
+const CONNECT_MISSKEY_API_VER = 20261229;
 
 require_once __DIR__ . '/misskey_post_authorization.inc.php';
 require_once __DIR__ . '/image.inc.php';
 
 final class MisskeyApiContext {
   public function __construct(
-    public readonly bool $english,
+    public readonly BoardTranslation $translation,
     public readonly string $baseUrl,
   ) {}
 }
 
 function misskey_api_error(
-	string $public_message,
+	BoardTranslation $translation,
+	?string $key,
 	int $status,
 	string $diagnostic,
 	?Throwable $cause = null
 ): void {
 	ApplicationErrorHandler::respondPlainError(
 		$status,
-		$public_message,
-		ApplicationBootstrap::english(),
+		// 5xxは共通の内部エラー文とIDだけを返すため、個別の文を持たない。
+		$key === null ? '' : $translation->message($key),
 		'Error: ',
 		'Misskey API: ' . $diagnostic,
 		$cause
@@ -83,7 +84,6 @@ class connect_misskey_api{
 	}
 
 	public static function mi_auth_check(MisskeyApiContext $context): void {
-		$en = $context->english;
 		$baseUrl = $context->baseUrl;
 		$sns_api_session_id = $_SESSION['sns_api_session_id'];
 		$checkUrl = $baseUrl . "/api/miauth/{$sns_api_session_id}/check";
@@ -91,7 +91,7 @@ class connect_misskey_api{
 		$checkCurl = curl_init();
 		if (!self::applySecurity($checkCurl, $baseUrl)) {
 			misskey_api_error(
-				$en ? 'Invalid Misskey server.' : 'Misskeyサーバーが無効です。',
+				$context->translation, 'error.misskey.server_invalid',
 				400,
 				'Miauth check rejected an invalid or unsafe server.'
 			);
@@ -109,14 +109,14 @@ class connect_misskey_api{
 
 		if ($checkResponse === false) {
 			misskey_api_error(
-				$en ? 'Authentication failed.' : '認証に失敗しました。',
+				$context->translation, null,
 				502,
 				'Miauth check transport failed: ' . $checkCurlError
 			);
 		}
 		if (!in_array($checkStatusCode, [200, 204], true)) {
 			misskey_api_error(
-				$en ? 'Authentication failed.' : '認証に失敗しました。',
+				$context->translation, null,
 				502,
 				'Miauth check returned HTTP ' . $checkStatusCode . '.'
 			);
@@ -125,7 +125,7 @@ class connect_misskey_api{
 		$responseData = json_decode($checkResponse, true);
 		if(!is_array($responseData) || !isset($responseData['token']) || !is_string($responseData['token'])){
 			misskey_api_error(
-				$en ? 'Authentication failed.' : '認証に失敗しました。',
+				$context->translation, null,
 				502,
 				'Miauth response did not contain a valid token.'
 			);
@@ -140,18 +140,17 @@ class connect_misskey_api{
 	 * @return array<string,mixed>
 	 */
 	public static function validatePostingSession(MisskeyApiContext $context): array {
-		$en = $context->english;
 		$values = $_SESSION['sns_api_val'] ?? null;
 		if (!is_array($values) || !array_is_list($values) || count($values) !== 8) {
 			misskey_api_error(
-				$en ? 'Invalid posting session.' : '投稿セッションが不正です。',
+				$context->translation, 'error.misskey.session_invalid',
 				400, 'Misskey posting session data had an invalid structure.'
 			);
 		}
 		foreach ($values as $value) {
 			if (!is_scalar($value) && $value !== null) {
 				misskey_api_error(
-					$en ? 'Invalid posting session.' : '投稿セッションが不正です。',
+					$context->translation, 'error.misskey.session_invalid',
 					400, 'Misskey posting session data contained a non-scalar value.'
 				);
 			}
@@ -161,7 +160,7 @@ class connect_misskey_api{
 			|| !ImageService::isSafePostedImageFilename((string)$post['picfile'])) {
 			MisskeyPostAuthorization::forget();
 			misskey_api_error(
-				$en ? 'Post authorization is required.' : '投稿者認証が必要です。',
+				$context->translation, 'error.misskey.authorization_required',
 				403, 'Misskey posting authorization was missing or the post had changed.'
 			);
 		}
@@ -194,7 +193,7 @@ class connect_misskey_api{
 	public static function prepareNoteText(MisskeyApiContext $context, string $comment, string $tool, string $painttime, string $article_url): string {
 		if (!mb_check_encoding($comment . $tool . $painttime . $article_url, 'UTF-8')) {
 			misskey_api_error(
-				$context->english ? 'Invalid Misskey note text.' : 'Misskey共有本文の文字コードが不正です。',
+				$context->translation, 'error.misskey.text_encoding',
 				400, 'Misskey note text contained invalid UTF-8 before uploading.'
 			);
 		}
@@ -205,7 +204,7 @@ class connect_misskey_api{
 			. ($painttime !== '' ? 'Paint time:' . $painttime . "\n" : '') . $comment . $article_url;
 		if (mb_strlen($text, 'UTF-8') > self::MAX_NOTE_TEXT_LENGTH) {
 			misskey_api_error(
-				$context->english ? 'Misskey note text must be 3000 characters or fewer.' : 'Misskey共有本文は描画情報・記事リンク・改行を含めて3000文字以内にしてください。',
+				$context->translation, 'error.misskey.text_long',
 				400, 'Misskey note text exceeded the length limit before uploading.'
 			);
 		}
@@ -228,7 +227,7 @@ class connect_misskey_api{
 			unset($_SESSION['userdel']);
 			if (!session_write_close()) {
 				misskey_api_error(
-					$context->english ? 'Failed to save the posting session. No note was sent.' : '投稿セッションの保存に失敗しました。ノートは送信していません。',
+					$context->translation, null,
 					500,
 					'Misskey posting session could not be persisted before note creation.'
 				);
@@ -241,13 +240,12 @@ class connect_misskey_api{
 	}
 
 	public static function create_misskey_note(MisskeyApiContext $context): void {
-		$en = $context->english;
 		$baseUrl = $context->baseUrl;
 
 		$accessToken = $_SESSION['accessToken'] ?? '';
 		if(!is_string($accessToken) || $accessToken === ''){
 			misskey_api_error(
-				$en ? 'Authentication failed.' : '認証に失敗しました。',
+				$context->translation, 'error.misskey.auth_failed',
 				401,
 				'Misskey access token was missing from the session.'
 			);
@@ -269,7 +267,7 @@ class connect_misskey_api{
 
 		if(!is_file($imagePath)){
 			misskey_api_error(
-				$en ? 'Image does not exist.' : '画像がありません。',
+				$context->translation, 'error.image_not_found',
 				404,
 				'Misskey upload source image was missing.'
 			);
@@ -280,7 +278,7 @@ class connect_misskey_api{
 		$uploadCurl = curl_init();
 		if (!self::applySecurity($uploadCurl, $baseUrl, 30)) {
 			misskey_api_error(
-				$en ? 'Invalid Misskey server.' : 'Misskeyサーバーが無効です。',
+				$context->translation, 'error.misskey.server_invalid',
 				400,
 				'Misskey drive upload rejected an invalid or unsafe server.'
 			);
@@ -298,7 +296,7 @@ class connect_misskey_api{
 
 		if ($uploadResponse === false) {
 			misskey_api_error(
-				$en ? 'Failed to upload the image.' : '画像のアップロードに失敗しました。',
+				$context->translation, null,
 				502,
 				'Misskey drive upload transport failed: ' . $curlError
 			);
@@ -308,7 +306,7 @@ class connect_misskey_api{
 
 		if ($uploadStatusCode !== 200 && $uploadStatusCode !== 204) {
 			misskey_api_error(
-				$en ? 'Failed to upload the image.' : '画像のアップロードに失敗しました。',
+				$context->translation, null,
 				502,
 				'Misskey drive upload returned HTTP ' . $uploadStatusCode . ': ' . self::responseErrorDetail($responseData)
 			);
@@ -319,7 +317,7 @@ class connect_misskey_api{
 
 		if(!$fileId){
 			misskey_api_error(
-				$en ? 'Failed to upload the image.' : '画像のアップロードに失敗しました。',
+				$context->translation, null,
 				502,
 				'Misskey drive upload response did not contain a file ID.'
 			);
@@ -334,7 +332,7 @@ class connect_misskey_api{
 		$updateCurl = curl_init();
 		if (!self::applySecurity($updateCurl, $baseUrl)) {
 			misskey_api_error(
-				$en ? 'Invalid Misskey server.' : 'Misskeyサーバーが無効です。',
+				$context->translation, 'error.misskey.server_invalid',
 				400,
 				'Misskey drive update rejected an invalid or unsafe server.'
 			);
@@ -352,7 +350,7 @@ class connect_misskey_api{
 
 		if ($updateResponse === false) {
 			misskey_api_error(
-				$en ? 'Failed to update the uploaded image.' : 'ファイルの更新に失敗しました。',
+				$context->translation, null,
 				502,
 				'Misskey drive update transport failed: ' . $updateCurlError
 			);
@@ -360,7 +358,7 @@ class connect_misskey_api{
 		if ($updateStatusCode !== 200 && $updateStatusCode !== 204) {
 			$updateResponseData = json_decode($updateResponse, true);
 			misskey_api_error(
-				$en ? 'Failed to update the uploaded image.' : 'ファイルの更新に失敗しました。',
+				$context->translation, null,
 				502,
 				'Misskey drive update returned HTTP ' . $updateStatusCode . ': ' . self::responseErrorDetail($updateResponseData)
 			);
@@ -375,7 +373,7 @@ class connect_misskey_api{
 		$postCurl = curl_init();
 		if (!self::applySecurity($postCurl, $baseUrl)) {
 			misskey_api_error(
-				$en ? 'Invalid Misskey server.' : 'Misskeyサーバーが無効です。',
+				$context->translation, 'error.misskey.server_invalid',
 				400,
 				'Misskey note creation rejected an invalid or unsafe server.'
 			);
@@ -386,13 +384,11 @@ class connect_misskey_api{
 		curl_setopt($postCurl, CURLOPT_POSTFIELDS, json_encode($postData));
 		curl_setopt($postCurl, CURLOPT_RETURNTRANSFER, true);
 		[$postResponse, $postStatusCode, $postCurlError] = self::submitNoteRequest($postCurl, $context);
-		$unconfirmed_message = $en
-			? 'The posting result could not be confirmed. Check Misskey before posting again.'
-			: '投稿結果を確認できませんでした。すでに投稿されている可能性があるため、再投稿する前にMisskey側を確認してください。';
+		// 応答を確認できなければ結果は不明なので、成功画面へ進めない。
 
 		if ($postResponse === false) {
 			misskey_api_error(
-				$unconfirmed_message,
+				$context->translation, null,
 				502,
 				'Misskey note creation transport failed: ' . $postCurlError
 			);
@@ -401,7 +397,7 @@ class connect_misskey_api{
 		if ($postStatusCode !== 200 && $postStatusCode !== 204) {
 			$postResponseData = json_decode($postResponse, true);
 			misskey_api_error(
-				$unconfirmed_message,
+				$context->translation, null,
 				502,
 				'Misskey note creation returned HTTP ' . $postStatusCode . ': ' . self::responseErrorDetail($postResponseData)
 			);
@@ -414,7 +410,7 @@ class connect_misskey_api{
 		}
 		else {
 			misskey_api_error(
-				$unconfirmed_message,
+				$context->translation, null,
 				502,
 				'Misskey note creation response did not contain createdNote file IDs.'
 			);
@@ -424,11 +420,10 @@ class connect_misskey_api{
 
 function connect_misskey_api_dispatch(): void {
 	RequestSecurity::startSession();
-	$context = new MisskeyApiContext(ApplicationBootstrap::english(), '');
-	$en = $context->english;
+	$context = new MisskeyApiContext(BoardTranslation::forRequest(), '');
 	if (!Config::bool('features.misskey_note')) {
 		misskey_api_error(
-			$en ? 'Misskey sharing is disabled.' : 'Misskey連携は無効です。',
+			$context->translation, 'error.misskey.disabled',
 			404,
 			'Misskey callback was requested while the feature was disabled.'
 		);
@@ -438,7 +433,7 @@ function connect_misskey_api_dispatch(): void {
 	AdminAuth::isAuthenticated(Config::string('admin.password'), Config::int('admin.session_lifetime'));
 	if((!isset($_SESSION['sns_api_session_id'])) || (!isset($_SESSION['sns_api_val']))) {
 		misskey_api_error(
-			$en ? 'The Misskey posting session is missing. If you already attempted to post, check Misskey before posting again.' : '投稿セッションがありません。すでに送信操作を行った場合は、再投稿する前にMisskey側を確認してください。',
+			$context->translation, 'error.misskey.session_missing',
 			400,
 			'Misskey callback session was missing.'
 		);
@@ -452,7 +447,7 @@ function connect_misskey_api_dispatch(): void {
 	if (!is_string($callback_session_id) || !is_string($expected_session_id)
 		|| $expected_session_id === '' || !hash_equals($expected_session_id, $callback_session_id)) {
 		misskey_api_error(
-			$en ? 'Operation failed.' : '失敗しました。',
+			$context->translation, 'error.csrf_method',
 			403,
 			'Misskey callback state did not match the session.'
 		);
@@ -462,13 +457,13 @@ function connect_misskey_api_dispatch(): void {
 	);
 	if($baseUrl === false){
 		misskey_api_error(
-			$en ? 'Invalid Misskey server URL.' : 'サーバのURLが無効です。',
+			$context->translation, 'error.misskey.server_invalid',
 			400,
 			'Misskey callback session contained an invalid server URL.'
 		);
 	}
 	$_SESSION['misskey_server_radio'] = $baseUrl;
-	$context = new MisskeyApiContext($context->english, $baseUrl);
+	$context = new MisskeyApiContext($context->translation, $baseUrl);
 
 	if($skip_auth_check){
 		connect_misskey_api::create_misskey_note($context);

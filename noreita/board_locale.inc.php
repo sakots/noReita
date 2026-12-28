@@ -53,9 +53,18 @@ final class BoardTranslation {
   private ?array $ui = null;
   /** @var array<string,string>|null */
   private ?array $errors = null;
+  /** @var array<string,string>|null */
+  private ?array $palettes = null;
 
   public function __construct(public readonly string $locale) {
     if (!BoardLocale::supports($locale)) throw new InvalidArgumentException('Unsupported board locale.');
+  }
+
+  /** 言語選択、ブラウザーの言語、設定の既定値の順で決めたリクエストの表示言語。 */
+  public static function forRequest(): self {
+    $default = class_exists('Config', false) && Config::isLoaded()
+      ? Config::string('site.default_locale') : BoardLocale::DEFAULT;
+    return new self(BoardLocale::resolve($default));
   }
 
   /** @return array<string,string> */
@@ -66,6 +75,18 @@ final class BoardTranslation {
   /** @return array<string,string> */
   public function admin(): array {
     return require __DIR__ . '/lang/admin/' . $this->locale . '.php';
+  }
+
+  /** 同梱パレットの日本語名を訳す。設置者が付けた名前はそのまま返す。 */
+  public function paletteName(string $name): string {
+    if ($this->locale === 'ja') return $name;
+    $names = $this->palettes ??= require __DIR__ . '/lang/palettes/' . $this->locale . '.php';
+    if (isset($names[$name])) return $names[$name];
+    // 「2.5R(赤)」「No.01 赤」のような、記号や番号が付いた名前
+    if (preg_match('/\A([^(]+\(|No\.\d+ )(.+?)(\)?)\z/u', $name, $parts) && isset($names[$parts[2]])) {
+      return $parts[1] . $names[$parts[2]] . $parts[3];
+    }
+    return $name;
   }
 
   /** @param array<string,string|int> $values */

@@ -3,7 +3,7 @@
 
 require_once __DIR__ . '/request_info.inc.php';
 
-const ERROR_HANDLER_INC_VER = 20260820;
+const ERROR_HANDLER_INC_VER = 20261229;
 
 /** エラー記録を日付ごとのJSON Linesファイルへ追記し、サイズと保存期間を管理する。 */
 final class ErrorLogStorage {
@@ -431,7 +431,6 @@ final class ApplicationErrorHandler {
   public static function respondPlainError(
     int $status,
     string $public_message,
-    bool $english = false,
     string $prefix = '',
     ?string $diagnostic = null,
     ?Throwable $cause = null,
@@ -439,16 +438,17 @@ final class ApplicationErrorHandler {
     ?int $response_status = null
   ): void {
     if ($status < 400 || $status > 599) $status = 500;
+    $translation = BoardTranslation::forRequest();
     $log_message = trim(strip_tags($diagnostic ?? $public_message));
     $log_message = mb_substr($log_message !== '' ? $log_message : 'API request failed.', 0, 4000);
     $error_id = self::reportHttpError($status, $log_message, $cause);
     $response_message = $status >= 500
       ? (self::$debug
         ? self::debugMessage($error_id, $diagnostic ?? $public_message, $cause)
-        : self::publicMessage($error_id, $english))
+        : self::publicMessage($error_id, $translation))
       : $public_message;
     if ($status < 500 && $include_error_id_for_client_error) {
-      $response_message .= "\n" . self::publicErrorReference($error_id, $english);
+      $response_message .= "\n" . $translation->message('error.reference', self::errorReference($error_id));
     }
     $wire_status = $response_status ?? $status;
     if ($wire_status < 100 || $wire_status > 599) $wire_status = $status;
@@ -459,10 +459,8 @@ final class ApplicationErrorHandler {
     exit;
   }
 
-  public static function publicMessage(string $error_id, bool $english): string {
-    return $english
-      ? 'An internal error occurred. ' . self::publicErrorReference($error_id, true)
-      : '内部エラーが発生しました。' . self::publicErrorReference($error_id, false);
+  public static function publicMessage(string $error_id, BoardTranslation $translation): string {
+    return $translation->message('error.internal', self::errorReference($error_id));
   }
 
   public static function debugMessage(string $error_id, string $message, ?Throwable $cause = null): string {
@@ -483,13 +481,9 @@ final class ApplicationErrorHandler {
     return nl2br(htmlspecialchars(self::debugMessage($error_id, $message, $cause), ENT_QUOTES, 'UTF-8'));
   }
 
-  private static function publicErrorReference(string $error_id, bool $english): string {
-    $date = substr($error_id, 0, 8);
-    return $english
-      ? 'Date: ' . $date
-        . ' / Please inform the administrator of error ID: ' . $error_id
-      : '発生日: ' . $date
-        . ' / 設置者へ次のエラーIDをお知らせください: ' . $error_id;
+  /** @return array{id:string,date:string} */
+  private static function errorReference(string $error_id): array {
+    return ['id' => $error_id, 'date' => substr($error_id, 0, 8)];
   }
 
   /**
@@ -573,12 +567,22 @@ final class ApplicationErrorHandler {
       header('Content-Type: text/html; charset=UTF-8');
       header('Cache-Control: no-store, private');
     }
-    $english = RequestInfo::prefersEnglish();
-    $title = self::$debug ? 'Debug error' : ($english ? 'Internal Server Error' : '内部エラー');
-    $body = self::$debug
-      ? self::debugMessage($error_id, $message, $cause)
-      : self::publicMessage($error_id, $english);
-    echo '<!doctype html><html lang="' . ($english ? 'en' : 'ja') . '"><meta charset="UTF-8">'
+    try {
+      $translation = BoardTranslation::forRequest();
+      $locale = $translation->locale;
+      $title = $translation->message('error.internal_title');
+      $body = self::publicMessage($error_id, $translation);
+    } catch (Throwable) {
+      // 辞書を読めない障害でも、照合用IDは必ず表示する。
+      $locale = 'en';
+      $title = 'Internal Server Error';
+      $body = 'An internal error occurred. Error ID: ' . $error_id;
+    }
+    if (self::$debug) {
+      $title = 'Debug error';
+      $body = self::debugMessage($error_id, $message, $cause);
+    }
+    echo '<!doctype html><html lang="' . $locale . '"><meta charset="UTF-8">'
       . '<meta name="robots" content="noindex"><title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title>'
       . '<body><h1>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</h1><pre>'
       . htmlspecialchars($body, ENT_QUOTES, 'UTF-8') . '</pre></body></html>';
