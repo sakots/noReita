@@ -38,9 +38,9 @@
       </td>
     </tr>
     <tr>
-      <td>{{ ui.comment }}&nbsp;*</td>
+      <td>{{ ui.comment }}&nbsp;*<div class="label-width" aria-hidden="true">{{ ui.post_preview }}<br>{{ ui.image_alt }}</div></td>
       <td>
-        <textarea name="com" rows="5" cols="48" id="p_input_com" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};"></textarea required maxlength="{{ max_com }}">
+        <textarea name="com" rows="5" cols="48" id="p_input_com" autocomplete="off" onkeydown="if(event.ctrlKey&&event.keyCode==13){document.getElementById('submit').click();return false};" required maxlength="{{ max_com }}"></textarea>
       </td>
     </tr>
     <tr data-image-alt-row hidden>
