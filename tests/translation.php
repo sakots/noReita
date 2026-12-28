@@ -34,4 +34,4 @@ foreach (['ui', 'admin', 'errors'] as $section) {
   }
 }
 if ($failed) exit(1);
-echo "Translation catalogs: matched keys and placeholders in all four locales.\n";
+echo "Translation catalogs: matched keys and placeholders in all locales.\n";
