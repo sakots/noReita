@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 
 <head>
   <meta charset="utf-8">
@@ -13,15 +13,15 @@
   <header id="header">
     <h1><a href="{{$self}}">{{$board_title}}</a></h1>
     <div>
-      <a href="{{$home}}" target="_top">[ホーム]</a>
+      <a href="{{$home}}" target="_top">[{{ $ui['home'] }}]</a>
       @include('components.monoreita_adminSession')
     </div>
     <hr>
     <div>
       <section>
         <p class="top menu">
-          <a href="{{$self}}">[通常モード]</a>
-          <a href="{{$self}}?mode=pictmp">[投稿途中の絵]</a>
+          <a href="{{$self}}">[{{ $ui['normal_mode'] }}]</a>
+          <a href="{{$self}}?mode=pictmp">[{{ $ui['pending'] }}]</a>
           <a href="#footer">[↓]</a>
         </p>
       </section>
@@ -37,10 +37,10 @@
       </section>
       <hr>
       @if ($catalogmode == 'catalog')
-        <p>カタログモード</p>
+        <p>{{ $ui['catalog_mode'] }}</p>
       @endif
       @if ($catalogmode == 'search')
-        <p>検索結果 - {{$search_label}}「{{$search_term}}」- {{$s_result}}件</p>
+        <p>{{ strtr($ui['search_results'], ['{target}' => $search_label, '{term}' => $search_term, '{count}' => $s_result]) }}</p>
       @endif
       @if ($catalog_paging_enabled)
       <hr>

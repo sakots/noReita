@@ -187,9 +187,9 @@ final class PublicPostSearch {
   }
 
   /** @param array<string,string> $criteria */
-  public static function label(array $criteria): string {
-    $targets = ['author' => '作者名', 'subject' => '題名', 'comment' => '本文', 'all' => 'すべて'];
-    return $targets[$criteria['target']] ?? '検索';
+  public static function labelKey(array $criteria): string {
+    $targets = ['author' => 'author', 'subject' => 'search_subject', 'comment' => 'search_comment', 'all' => 'search_all'];
+    return $targets[$criteria['target']] ?? 'search';
   }
 
   /** @param mixed $value @param array<int,string> $allowed */

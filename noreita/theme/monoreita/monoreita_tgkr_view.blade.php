@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 
 <head>
 	<meta charset="utf-8">

@@ -54,11 +54,7 @@
             console.error('Tegaki drawing save failed:', response.status, text);
 
             return showAlert(
-              @if (isset($en))
-                `Your picture upload failed!\nPlease try again!\n( HTTP status code ${response.status} : ${HttpStatusMessage} )`
-              @else
-                `投稿に失敗。\n時間を置いて再度投稿してみてください。\n( HTTPステータスコード ${response.status} : ${HttpStatusMessage} )`
-              @endif
+              {!! json_encode($ui['app_post_failed'], JSON_HEX_TAG) !!} + `\n( HTTP ${response.status} : ${HttpStatusMessage} )`
             );
           }
           console.log(text);
@@ -69,15 +65,11 @@
             Tegaki.hide(); //｢このサイトを離れますか?｣を解除
             return window.location.href = "{{$self}}?mode={!!$mode!!}" + (resto ? "&resto=" + resto : "");
           }
-          return showAlert(text || '投稿に失敗しました。');
+          return showAlert(text || {!! json_encode($ui['app_post_failed'], JSON_HEX_TAG) !!});
         })
         .catch((error) => {
           return showAlert(
-            @if (isset($en))
-              'Server or line is unstable.\nPlease try again!'
-            @else
-              'サーバまたは回線が不安定です。\n時間を置いて再度投稿してみてください。'
-            @endif
+            {!! json_encode($ui['app_unstable'], JSON_HEX_TAG) !!}
           );
         })
       }
@@ -110,7 +102,7 @@
             const text = await response.text();
             if (!response.ok || text.startsWith("error\n")) {
               console.error('Tegaki image replacement failed:', response.status, text);
-              return showAlert(text || '画像の差し替えに失敗しました。');
+              return showAlert(text || {!! json_encode($ui['app_replace_failed'], JSON_HEX_TAG) !!});
             }
             Tegaki.hide(); //｢このサイトを離れますか?｣を解除
             // picrepは編集フォームのHTMLを返すため、非同期保存後にその画面へ切り替える。
@@ -130,7 +122,7 @@
       Tegaki.flatten().toBlob(
         function(blob) {
           if (!(blob instanceof Blob) || blob.size < 1) {
-            return showAlert('画像を作成できませんでした。ページを再読み込みして、もう一度お試しください。');
+            return showAlert({!! json_encode($ui['app_image_failed'], JSON_HEX_TAG) !!});
           }
           // 続き描きではsaveReplayがfalseであり、リプレイ記録器は生成されない。
           const tgkr = Tegaki.saveReplay && Tegaki.replayRecorder

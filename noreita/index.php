@@ -388,9 +388,12 @@ $translation = null;
 if (($bundled_theme && ($admin_route || $mode === 'select_locale'))
   || ($localized_theme && in_array($mode, [
     '', 'res', 'piccom', 'pictmp', 'regist', 'reply', 'paint', 'anime', 'animation_upload', 'sodane',
+    'catalog', 'search', 'continue', 'contpaint', 'picrep', 'picrep_form', 'edit', 'editexec', 'del',
+    'set_share_server', 'post_share_server', 'before_misskey_note', 'misskey_note_edit_form',
+    'create_misskey_note_sessiondata', 'create_misskey_authrequesturl', 'misskey_success',
   ], true))) {
   $translation = new BoardTranslation(BoardLocale::resolve(Config::string('site.default_locale')));
-  if ($mode !== 'paint') {
+  if (!in_array($mode, ['paint', 'contpaint'], true)) {
     header('Cache-Control: private, no-store');
     header('Content-Language: ' . $translation->locale);
   }
@@ -1250,7 +1253,7 @@ function search(ApplicationContext $context): void {
     $dat['path'] = Config::string('paths.images');
     $dat['catalogmode'] = 'search';
     $dat['search_term'] = $criteria['query'];
-    $dat['search_label'] = PublicPostSearch::label($criteria);
+    $dat['search_label'] = $dat['ui'][PublicPostSearch::labelKey($criteria)] ?? '';
     $dat['s_result'] = $total;
     $dat['search_criteria'] = $criteria;
     $dat['catalog_paging_query'] = 'mode=search&' . PublicPostSearch::queryString($criteria);

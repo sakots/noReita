@@ -14,7 +14,7 @@
     <a href="{{ self }}?mode=anime&amp;pch={{ res['pchfile'] }}" target="_blank"><span class="mdi--animation-play"></span> {{ ui.animation }}</a>
   {% endif %}
   {% if use_continue %}
-    <a href="{{ self }}?mode=continue&amp;no={{ res['picfile'] }}"><span class="fa7-solid--paint-brush"></span> 続きを描く</a>
+    <a href="{{ self }}?mode=continue&amp;no={{ res['picfile'] }}"><span class="fa7-solid--paint-brush"></span> {{ ui.continue_drawing }}</a>
   {% endif %}
   {% if use_misskey_note %}
     <a href="{{ self }}?mode=before_misskey_note&amp;no={{ res['tid'] }}"><span class="simple-icons--misskey"></span> {{ ui.share_misskey }}</a>

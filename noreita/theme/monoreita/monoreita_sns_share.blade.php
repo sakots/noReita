@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ $ui_locale ?? 'ja' }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -48,13 +48,13 @@
     @endforeach
     <input type="text" name="sns_server_direct_input" value="{{$sns_server_direct_input_cookie}}">
     <br>
-    例: https://mstdn.jp/
+    {{ $ui['sns_example'] }} https://mstdn.jp/
     <br>
     <input type="hidden" name="encoded_t" value="{{$encoded_t}}">
     <input type="hidden" name="encoded_u" value="{{$encoded_u}}">
     <input type="hidden" name="mode" value="post_share_server">
     <input type="hidden" name="token" value="{{$token}}">
-    <input type="submit" value="シェア" class="post_share_button">
+    <input type="submit" value="{{ $ui['sns_share_button'] }}" class="post_share_button">
   </form>
 </body>
 </html>
