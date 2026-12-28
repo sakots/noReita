@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.14.17 lot.261228.1';
+const REITA_VER = 'v4.14.18 lot.261228.2';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -1627,8 +1627,9 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
   }
   $usercode .= '&tool=' . $tool . '&stime=' . time(); //拡張ヘッダにツールと描画開始時間をセット
 
-  // ctypeが設定されている場合はusercodeに含める
-  if ($ctype !== null) {
+  // ctypeが設定されている場合はusercodeに含める。
+  // ShiPainter NEOは画像から始めた手順にも最初の絵が入るので、動画の無い投稿（img）として扱わない。
+  if ($ctype !== null && $tool !== 'sneo') {
     $usercode .= '&ctype=' . $ctype;
   }
 
@@ -1687,7 +1688,17 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       'url_exit' => $exit,
       'send_header' => 'usercode=' . $usercode . ($reply_to !== null ? '&resto=' . $reply_to : ''),
     ];
-    if (isset($dat['imgfile'])) $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
+    // 上限を超えたレイヤーはサーバーが拒否するため、描画アプリ側で送る前に確認させる。
+    $dat['shipainter_neo_params'] += [
+      'thumbnail_type' => 'animation',
+      'neo_record_steps' => $anime && Config::bool('features.animation') ? 'true' : 'false',
+      'neo_max_pch' => (string)(Config::int('limits.paint_work_kb') / 1024),
+    ];
+    if (isset($dat['imgfile'])) {
+      $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
+      $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';
+      if (is_file($layer_file)) $dat['shipainter_neo_params']['pch_file'] = $layer_file;
+    }
   }
   $paint_template = in_array($tool, ['chicken', 'klecks', 'tegaki', 'axnos'], true) ? PAINTFILE_BE : PAINTFILE;
   echo $template_engine->render($paint_template, $dat);
@@ -1710,6 +1721,7 @@ function open_pch(ApplicationContext $context, string $sp = ""): void {
   $template = $playback['template_type'] === 'tegaki' ? ANIMEFILE_TEGAKI : ANIMEFILE;
   unset($playback['template_type']);
   $dat = array_merge($dat, $playback);
+  $dat['shipainter_neo_dir'] = Config::string('paths.shipainter_neo');
 
   echo $template_engine->render($template, $dat);
 }
@@ -2153,6 +2165,8 @@ function picreplace(ApplicationContext $context): void {
         'host' => $host, 'picfile' => $new_picfile, 'pchfile' => $new_pchfile, 'author_id' => $id,
         'img_w' => $replacement['img_w'], 'img_h' => $replacement['img_h'],
         'tool' => ImageService::toolDisplayName((string)$temporary_image['tool']),
+        // 画像だけの投稿を、描いた手順のある絵に差し替えたら再生できるようにする。
+        'ctype' => str_ends_with($new_pchfile, '.npch') ? 'new' : null,
         'psec' => $psec, 'utime' => $utime, 'nsfw' => $nsfw, 'thumbnail' => $thumbnail,
         'expected_picfile' => $source_picfile,
       ]);

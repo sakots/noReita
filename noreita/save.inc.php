@@ -13,7 +13,7 @@ final class PaintSaveCapacityException extends RuntimeException {}
 final class PaintSaveRequestGuard {
   private const FILE_FIELDS = [
     'neo' => ['picture', 'pch'],
-    'sneo' => ['picture'],
+    'sneo' => ['picture', 'pch'],
     // LitaChix/ChickenPaintはPNG・.chiに加えて、編集済みパレットをswatchesとして送信する。
     'chi' => ['picture', 'chibifile', 'swatches'],
     'klecks' => ['picture', 'psd'],
@@ -234,6 +234,7 @@ class image_save{
     $this->check_security();
     $this->move_uploaded_image();
     if ($tool === 'neo') $this->move_uploaded_pch();
+    if ($tool === 'sneo') $this->move_uploaded_npch();
     $this->put_user_dat();
 
     echo "ok";
@@ -442,6 +443,20 @@ class image_save{
         }
       }
     }
+  }
+
+  /** ShiPainter NEOのレイヤーファイル。PCHとは別形式なので、動画として扱われない拡張子で保存する。 */
+  private function move_uploaded_npch(): void {
+    if (($_FILES['pch']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return;
+    $source = $_FILES['pch']['tmp_name'];
+    if (file_get_contents($source, false, null, 0, 4) !== 'NPCH') {
+      $this->error_msg($this->en ? 'The layer file is invalid.' : 'レイヤーのファイルが不正です。', 415);
+    }
+    $destination = Config::string('paths.temporary') . $this->imgfile . '.npch';
+    if (!move_uploaded_file($source, $destination)) {
+      $this->error_msg($this->en ? "Your picture upload failed!\nPlease try again!" : "投稿に失敗。\n時間を置いて再度投稿してみてください。", 500);
+    }
+    chmod($destination, Config::int('permissions.public_file'));
   }
 
   private function error_msg(string $message, int $http_status = 400): void {

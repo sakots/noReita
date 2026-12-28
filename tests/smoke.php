@@ -104,7 +104,7 @@ smoke_test('both themes limit animation links to supported tool names', static f
       mkdir($cache . '/' . $theme, 0700);
       $engine = TemplateEngineFactory::create($type, dirname(__DIR__) . '/noreita/theme/' . $theme . '/components', $cache . '/' . $theme);
       foreach (['Oya' => 'bbsline', 'Rep' => 'res'] as $component => $key) {
-        foreach (['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js', 'litaChix', 'Klecks', 'Upload', ''] as $tool) {
+        foreach (['neo', 'PaintBBS NEO', 'ShiPainter NEO', 'Tegaki', 'Tegaki.js', 'litaChix', 'Klecks', 'Upload', ''] as $tool) {
           foreach (['new', 'img'] as $ctype) {
             foreach (['record.pch', ''] as $animation) {
               $post = ['tool' => $tool, 'img_w' => 4, 'img_h' => 3, 'psec' => 0, 'utime' => '',
@@ -113,7 +113,7 @@ smoke_test('both themes limit animation links to supported tool names', static f
                 $key => $post, 'display_painttime' => false, 'path' => 'img/', 'self' => 'index.php', 'use_continue' => false,
                 'use_misskey_note' => false,
               ]);
-              $expected = in_array($tool, ['neo', 'PaintBBS NEO', 'Tegaki', 'Tegaki.js'], true)
+              $expected = in_array($tool, ['neo', 'PaintBBS NEO', 'ShiPainter NEO', 'Tegaki', 'Tegaki.js'], true)
                 && $ctype !== 'img' && $animation !== '';
               if (str_contains($html, '?mode=anime') !== $expected) {
                 throw new RuntimeException($theme . '/' . $component . ': unexpected animation link for ' . $tool);
@@ -2862,6 +2862,7 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
 
     file_put_contents($directory . DIRECTORY_SEPARATOR . '100.pch', 'animation');
     file_put_contents($directory . DIRECTORY_SEPARATOR . '100.psd', 'working data');
+    file_put_contents($directory . DIRECTORY_SEPARATOR . '100.npch', 'working data');
     touch($directory . DIRECTORY_SEPARATOR . '100.png', $now - 86401);
     $entries = ImageService::temporaryImageEntries($directory, 1, $now);
     $entries_by_filename = [];
@@ -2873,12 +2874,13 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
     $work_file = ImageService::authorizedTemporaryImage($directory, '100.pch', 'user-a', false);
     $deleted = ImageService::deleteTemporaryImages($directory, ['100.png', '../invalid.png']);
     if (count($entries) !== 2 || !isset($entries_by_filename['100.png']) || !$entries_by_filename['100.png']['expired']
-      || $storage['related_files'] !== 4
-      || $storage['related_bytes'] !== strlen($metadata) + strlen('imageanimationworking data')
-      || $deleted['images'] !== 1 || $deleted['files'] !== 4
+      || $storage['related_files'] !== 5
+      || $storage['related_bytes'] !== strlen($metadata) + strlen('imageanimationworking dataworking data')
+      || $deleted['images'] !== 1 || $deleted['files'] !== 5
       || $deleted['skipped'] !== 0 || is_file($directory . DIRECTORY_SEPARATOR . '100.png')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.dat') || is_file($directory . DIRECTORY_SEPARATOR . '100.pch')
       || is_file($directory . DIRECTORY_SEPARATOR . '100.psd')
+      || is_file($directory . DIRECTORY_SEPARATOR . '100.npch')
       || !is_array($owner_image) || $owner_image['mime_type'] !== 'image/png'
       || $other_user_image !== null || !is_array($admin_image) || $work_file !== null) {
       return false;
@@ -3602,6 +3604,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.dat', 'metadata');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.pch', 'new animation');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.psd', 'new layers');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'new.npch', 'NPCH new');
   };
 
   try {
@@ -3610,6 +3613,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
     imagepng($old_image, $images . DIRECTORY_SEPARATOR . 'old.png');
     file_put_contents($images . DIRECTORY_SEPARATOR . 'old.pch', 'old animation');
     file_put_contents($images . DIRECTORY_SEPARATOR . 'old.psd', 'old layers');
+    file_put_contents($images . DIRECTORY_SEPARATOR . 'old.npch', 'NPCH old');
     $write_source();
 
     // An existing PSD must not be overwritten, nor may a partial replacement survive.
@@ -3651,6 +3655,9 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.png')
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.psd')
       && file_get_contents($images . DIRECTORY_SEPARATOR . 'new.psd') === 'new layers'
+      && !is_file($images . DIRECTORY_SEPARATOR . 'old.npch')
+      && file_get_contents($images . DIRECTORY_SEPARATOR . 'new.npch') === 'NPCH new'
+      && !is_file($temp . DIRECTORY_SEPARATOR . 'new.npch')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'new.psd')
       && !is_file($images . DIRECTORY_SEPARATOR . 'old.pch')
       && is_file($images . DIRECTORY_SEPARATOR . 'new.png')
@@ -3747,6 +3754,48 @@ smoke_test('NSFW thumbnail rollback preserves old and pre-existing thumbnails', 
   }
 });
 
+smoke_test('ShiPainter NEO files are playable only when they contain drawing steps', static function (): bool {
+  $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'noreita_npch_' . bin2hex(random_bytes(8));
+  $temp = $root . DIRECTORY_SEPARATOR . 'tmp';
+  $images = $root . DIRECTORY_SEPARATOR . 'img';
+  mkdir($temp, 0700, true);
+  mkdir($images, 0700, true);
+  $npch = static fn(array $header): string => 'NPCH' . pack('V', strlen($json = (string)json_encode($header))) . $json;
+  try {
+    foreach ([
+      'movie' => [$npch(['animation' => ['steps' => 2]]), 'new', true],
+      'layers' => [$npch(['layers' => []]), 'new', false],
+      'broken' => ["NPCH\xff\xff\xff\xff{}", 'new', false],
+      'short' => ['NPCH', 'new', false],
+      'image' => [$npch(['animation' => ['steps' => 2]]), 'img', false],
+    ] as $name => [$content, $ctype, $playable]) {
+      $image = imagecreatetruecolor(4, 3);
+      imagepng($image, $temp . DIRECTORY_SEPARATOR . $name . '.png');
+      file_put_contents($temp . DIRECTORY_SEPARATOR . $name . '.dat', "ip\thost\tagent\t.png\tcode\trep\t100\t160\t\tsneo");
+      file_put_contents($temp . DIRECTORY_SEPARATOR . $name . '.npch', $content);
+      $posted = ImageService::finalizeNewPost($temp, $images, $name . '.png', 'code', $ctype, true, 100, false, 0600);
+      if ($posted['pchfile'] !== ($playable ? $name . '.npch' : '')
+        || !is_file($images . DIRECTORY_SEPARATOR . $name . '.npch')) return false;
+    }
+    $data = ImageService::animationPlaybackData($images, 'movie.npch', 0);
+    if ($data['tool'] !== 'sneo' || $data['template_type'] !== 'standard' || $data['pchfile'] !== './movie.npch') return false;
+
+    imagepng(imagecreatetruecolor(4, 3), $temp . DIRECTORY_SEPARATOR . 'next.png');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'next.npch', $npch(['animation' => ['steps' => 3]]));
+    $replacement = ImageService::replacePostedFiles($temp, $images, 'next', '.png', 'movie.png', 'movie.npch', 0600);
+    ImageService::completePostedReplacement($replacement);
+    return $replacement['pchfile'] === 'next.npch'
+      && is_file($images . DIRECTORY_SEPARATOR . 'next.npch')
+      && !is_file($images . DIRECTORY_SEPARATOR . 'movie.npch');
+  } finally {
+    foreach ([$temp, $images] as $directory) {
+      foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) if (is_file($file)) unlink($file);
+      if (is_dir($directory)) rmdir($directory);
+    }
+    if (is_dir($root)) rmdir($root);
+  }
+});
+
 smoke_test('new post finalization retains drawing metadata after a long User-Agent', static function (): bool {
   $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'noreita_finalize_' . bin2hex(random_bytes(8));
   $temp = $root . DIRECTORY_SEPARATOR . 'tmp';
@@ -3761,6 +3810,7 @@ smoke_test('new post finalization retains drawing metadata after a long User-Age
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.dat', "ip\thost\tagent\t.png\tcode\trep\t100\t160\t\tneo");
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.pch', 'NEO');
     file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.psd', 'PSD');
+    file_put_contents($temp . DIRECTORY_SEPARATOR . 'post.npch', 'NPCH');
 
     foreach ([['other-user', 'code'], ['', 'code'], ['code', '']] as [$request_code, $metadata_code]) {
       file_put_contents($temp . '/post.dat', "ip\thost\tagent\t.png\t{$metadata_code}\trep\t100\t160\t\tneo");
@@ -3789,6 +3839,7 @@ smoke_test('new post finalization retains drawing metadata after a long User-Age
       && is_file($images . DIRECTORY_SEPARATOR . $result['thumbnail'])
       && is_file($images . DIRECTORY_SEPARATOR . 'post.pch')
       && is_file($images . DIRECTORY_SEPARATOR . 'post.psd')
+      && is_file($images . DIRECTORY_SEPARATOR . 'post.npch')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'post.psd')
       && !is_file($temp . DIRECTORY_SEPARATOR . 'post.dat');
   } finally {

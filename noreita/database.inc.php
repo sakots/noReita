@@ -398,7 +398,7 @@ final class BoardRepository {
     $visibility = $this->publicVisibilityCondition();
     $sql = "UPDATE board_log SET modified = datetime('now', 'localtime'), host = :host, picfile = :picfile,
       pchfile = :pchfile, id = :author_id, psec = :psec, utime = :utime, nsfw = :nsfw,
-      thumbnail = :thumbnail, img_w = :img_w, img_h = :img_h, tool = :tool
+      thumbnail = :thumbnail, img_w = :img_w, img_h = :img_h, tool = :tool, ctype = COALESCE(:ctype, ctype)
       WHERE tid = :id AND picfile = :expected_picfile AND {$visibility}";
     $statement = $this->db->prepare($sql);
     $statement->execute([
@@ -408,7 +408,7 @@ final class BoardRepository {
       // 古いファイル名も照合し、同時に行われた別の差し替えで新しい画像を上書きしない。
       'expected_picfile' => $values['expected_picfile'],
       'img_w' => $values['img_w'], 'img_h' => $values['img_h'],
-      'tool' => $values['tool'],
+      'tool' => $values['tool'], 'ctype' => $values['ctype'] ?? null,
     ]);
     if ($statement->rowCount() !== 1) {
       throw new RuntimeException('The post visibility or image changed before replacement completed.');
