@@ -3672,7 +3672,7 @@ smoke_test('posted image replacement can roll back or complete atomically', stat
 smoke_test('saved drawing tools share display names for new posts and replacements', static function (): bool {
   foreach ([
     'neo' => 'PaintBBS NEO', 'shi' => 'Shi Painter', 'chicken' => 'litaChix', 'chi' => 'litaChix',
-    'klecks' => 'Klecks', 'tegaki' => 'Tegaki.js', 'axnos' => 'AxnosPaint', '' => '???', 'unknown' => '???',
+    'klecks' => 'Klecks', 'tegaki' => 'Tegaki.js', 'axnos' => 'AxnosPaint', 'sneo' => 'ShiPainter NEO', '' => '???', 'unknown' => '???',
   ] as $tool => $expected) {
     if (ImageService::toolDisplayName($tool) !== $expected) return false;
   }

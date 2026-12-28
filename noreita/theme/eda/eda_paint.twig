@@ -5,10 +5,13 @@
     <title>{{ board_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% include 'components/eda_headCss.twig' %}
-    <script src="{{ shared_js_path }}neoLoader.js?{{ stime }}" charset="utf-8"></script>
-    <!-- アプレットフィット -->
-    <script src="{{ shared_js_path }}appFit.js?{{ stime }}" charset="utf-8"></script>
-    <!-- アプレットフィットここまで -->
+    {% if shipainter_neo_params is defined %}
+      <link rel="stylesheet" href="{{ shipainter_neo_dir }}s-neo.css">
+      <script src="{{ shipainter_neo_dir }}s-neo.js" defer></script>
+    {% else %}
+      <script src="{{ shared_js_path }}neoLoader.js?{{ stime }}" charset="utf-8"></script>
+      <script src="{{ shared_js_path }}appFit.js?{{ stime }}" charset="utf-8"></script>
+    {% endif %}
     {% include 'components/eda_customCss.twig' %}
   </head>
   <body id="paintmode">
@@ -29,6 +32,15 @@
       <hr>
     </header>
     <main>
+      {% if shipainter_neo_params is defined %}
+        <section id="appstage">
+          <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}">
+            {% for name, value in shipainter_neo_params %}
+              <param name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+          </div>
+        </section>
+      {% else %}
       <!-- 動的パレットスクリプト -->
       <script>
         // パレットデータの初期化
@@ -110,15 +122,18 @@
           {% include 'components/eda_dynamicPalette.twig' %} <!-- 動的パレット -->
         </div>
       </section>
+      {% endif %}
       <section>
         <div class="thread">
           <hr>
           {% include 'components/eda_timer.twig' %} <!-- タイマー -->
         </div>
       </section>
+      {% if shipainter_neo_params is not defined %}
       <section>
         {% include 'components/eda_siiHelp.twig' %} <!-- ヘルプ -->
       </section>
+      {% endif %}
     </main>
     <footer id="footer">
       {% include 'components/eda_footerCopy.twig' %}

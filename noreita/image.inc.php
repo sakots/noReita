@@ -1487,7 +1487,7 @@ final class ImageService {
 
   public static function toolDisplayName(string $tool): string {
     $tool_names = [
-      'neo' => 'PaintBBS NEO', 'shi' => 'Shi Painter', 'chicken' => 'litaChix', 'chi' => 'litaChix',
+      'neo' => 'PaintBBS NEO', 'shi' => 'Shi Painter', 'sneo' => 'ShiPainter NEO', 'chicken' => 'litaChix', 'chi' => 'litaChix',
       'klecks' => 'Klecks', 'tegaki' => 'Tegaki.js', 'axnos' => 'AxnosPaint',
     ];
     return $tool_names[$tool] ?? '???';

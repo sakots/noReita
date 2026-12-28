@@ -23,4 +23,10 @@ return [
 - **日記モード:** `features.diary_mode` を有効にすると新規投稿が管理者限定になります。`features.diary_allow_public_replies` で一般利用者の返信を許可するか選べます。
 - **テーマと配色:** テーマは `paths.theme` で選びます。edaでは管理画面の「テーマカラー」から配色を保存できます。既定のedaでは `noreita/theme/eda/theme_settings.db` が初回起動時に作成されるため、テーマディレクトリにPHPの書き込み権限が必要です。DBのHTTPアクセスは禁止し、ファイルの既定権限は `0600` です。
 
+## ShiPainter NEOを試す
+
+開発中のため既定では無効です。試験用の掲示板で `config.local.php` の `features` に `'shipainter_neo' => true` を追加します。既定では `https://oekakibbs.moe/apps/sneo/` の `s-neo.js` と `s-neo.css` を読み込みます。別の配備先を使う場合は `paths.shipainter_neo` に末尾が `/` のディレクトリを指定してください。
+
+掲示板で **ShiPainter NEO** を選んで描画し、ツールの「投稿」から掲示板の投稿フォームへ進みます。本文を添えて投稿し、画像の使用ツールに **ShiPainter NEO** と表示されることを確認してください。返信のお絵かきと、静止画からの続き描きにも使えます。描画動画の保存・復元には対応していません。描画の最低クリック数・時間の制限が有効な掲示板では、制限を守れないため選べません。
+
 運用開始後は[バックアップ手順](backup.md)も確認してください。

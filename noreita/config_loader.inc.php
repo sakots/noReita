@@ -228,6 +228,14 @@ final class Config {
       self::validateRelativePath((string)self::valueAt($values, $key), $key, true);
     }
     self::validateRelativePath((string)self::valueAt($values, 'paths.palette'), 'paths.palette', false);
+    $shipainter_dir = (string)self::valueAt($values, 'paths.shipainter_neo');
+    self::validateRelativePath($shipainter_dir, 'paths.shipainter_neo', true);
+    if (preg_match('/[\x00-\x20\x7f?#\\\\]/', $shipainter_dir) !== 0
+      || (str_contains($shipainter_dir, ':')
+        && (!in_array(parse_url($shipainter_dir, PHP_URL_SCHEME), ['https', 'http'], true)
+          || !filter_var($shipainter_dir, FILTER_VALIDATE_URL)))) {
+      throw new ConfigException('Invalid ShiPainter NEO directory.', 'error.admin.config.relative_path', ['key' => 'paths.shipainter_neo']);
+    }
 
     $ranges = [
       'database.busy_timeout' => [0, 60000],

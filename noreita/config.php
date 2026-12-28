@@ -105,6 +105,8 @@ return [
     'tegaki' => true,
     // Axnos Paintのお絵かきアプリを選択可能にします。
     'axnos' => true,
+    // 開発中のShiPainter NEOを試験用に有効にします。
+    'shipainter_neo' => false,
     // 返信フォームからお絵かき投稿できるようにします。
     'oekaki_reply' => true,
     // ブラウザから画像ファイルを直接アップロードして投稿できるようにします。
@@ -267,6 +269,8 @@ return [
     'tegaki' => 'https://oekakibbs.moe/apps/tegaki/',
     // Axnos Paintを配置するディレクトリです。
     'axnos' => 'https://oekakibbs.moe/apps/axnos/',
+    // ShiPainter NEOのs-neo.jsとs-neo.cssを配置するディレクトリです。
+    'shipainter_neo' => 'https://oekakibbs.moe/apps/sneo/',
     // 投稿画像を保存するディレクトリです。
     'images' => 'img/',
     // 旧設定との互換用。外部画像のサムネイルは常に thumbnail/ を使います。
