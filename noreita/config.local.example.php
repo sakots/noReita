@@ -50,7 +50,7 @@ return [
     'image_upload' => false,
     // PaintBBS NEOをGitHub API経由でmasterの最新版から読み込みます。falseで同梱・ミラーURLを使います。
     'neo_github_api' => false,
-    // 開発中のShiPainter NEOを試す場合だけtrueにします。
+    // ShiPainter NEOのベータ版を試す場合だけtrueにします。
     'shipainter_neo' => false,
     // 直接アップロード画像をWebPへ変換します。GDがWebP非対応の場合は元形式で保存されます。
     'upload_webp' => true,
