@@ -1701,6 +1701,14 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       'neo_max_pch' => (string)(Config::int('limits.paint_work_kb') / 1024),
     ];
     if (isset($dat['ui_locale'])) $dat['shipainter_neo_params']['neo_language'] = $dat['ui_locale'];
+    if (isset($dat['security'])) {
+      $dat['shipainter_neo_params'] += [
+        'neo_emulate_security_error' => 'true',
+        'security_click' => $dat['security_click'],
+        'security_timer' => $dat['security_timer'],
+        'security_url' => $dat['security_url'],
+      ];
+    }
     if (isset($dat['imgfile'])) {
       $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
       $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';
