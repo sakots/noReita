@@ -2,6 +2,11 @@
 
 ## すべての履歴
 
+### [2026/12/29] v4.15.4
+
+- ShiPainter NEOで描いた絵の続きを、動画から描けるように変更（レイヤーと前回までの手順を引き継ぐ）
+- ShiPainter NEOで描いた絵の「続きを描く」で、ツールの初期値がPaintBBS NEOになっていたのを修正
+
 ### [2026/12/29] v4.15.3
 
 - 投稿に必要な最小クリック数と最小時間（`security.click_count`・`security.timer`など）を設定した掲示板でも、ShiPainter NEOを使えるように変更（ShiPainterNEO 1.0.0α20以降が必要）

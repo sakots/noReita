@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.15.3 lot.261229.5';
+const REITA_VER = 'v4.15.4 lot.261229.6';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -1712,7 +1712,11 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
     if (isset($dat['imgfile'])) {
       $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
       $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';
-      if (is_file($layer_file)) $dat['shipainter_neo_params']['pch_file'] = $layer_file;
+      // 動画のある絵で「画像から」を選んだときだけ、レイヤーと手順を引き継がない。
+      $from_image_only = filter_input(INPUT_POST, 'ctype') === 'img' && (string)filter_input(INPUT_POST, 'pch') !== '';
+      if (is_file($layer_file) && !$from_image_only) {
+        $dat['shipainter_neo_params']['pch_file'] = $layer_file;
+      }
     }
   }
   $paint_template = in_array($tool, ['chicken', 'klecks', 'tegaki', 'axnos'], true) ? PAINTFILE_BE : PAINTFILE;
@@ -2014,6 +2018,12 @@ function in_continue(ApplicationContext $context): void {
       $dat['useneo'] = false;
       $dat['ctype_pch'] = true;
       $dat['ctype_img'] = false;
+    } elseif ($dat['use_shipainter_neo'] && is_file($hist_filename . '.npch')) {
+      $dat['tool'] = 'sneo'; //拡張子がnpchのときはShiPainter NEO
+      $dat['useshi'] = false;
+      $dat['useneo'] = false;
+      $dat['ctype_pch'] = $continue_posts[0]['pchfile'] === $hist_ope . '.npch'; // レイヤーだけで動画の無いこともある
+      $dat['ctype_img'] = !$dat['ctype_pch'];
     } else { // どれでもない＝動画が無い時
       //$w=$h=$picw=$pich=$datasize="";
       $dat['useneo'] = true;

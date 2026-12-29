@@ -4181,6 +4181,37 @@ PHP;
           static fn(): bool => $direct_status === 200
             && str_contains($direct_body, 'img/' . ($source === 'pch' ? $continue_animation : $continue_fixture['picfile'])));
       }
+      unlink($continue_animation_path);
+      $continue_npch = pathinfo($continue_fixture['picfile'], PATHINFO_FILENAME) . '.npch';
+      $continue_npch_path = $webroot . '/img/' . $continue_npch;
+      $sneo_config = (string)file_get_contents($webroot . '/config.local.php');
+      $sneo_settings = require $webroot . '/config.local.php';
+      $sneo_settings['features']['shipainter_neo'] = true;
+      try {
+        file_put_contents($webroot . '/config.local.php', '<?php return ' . var_export($sneo_settings, true) . ';');
+        foreach (['steps' => '{"animation":{"steps":1}}', 'layers' => '{"layers":[]}'] as $contents => $header) {
+          $has_steps = $contents === 'steps';
+          file_put_contents($continue_npch_path, 'NPCH' . pack('V', strlen($header)) . $header);
+          $continue_db->prepare('UPDATE board_log SET ctype = NULL, pchfile = ? WHERE tid = ?')
+            ->execute([$has_steps ? $continue_npch : '', $continue_fixture['tid']]);
+          [, $sneo_form] = http_request($continue_url . '?mode=continue&no=' . rawurlencode($continue_fixture['picfile']), $continue_cookies);
+          $sneo_request = $continue_request + ['tools' => 'sneo'];
+          [, $sneo_animation] = http_request($continue_url, $continue_cookies, $sneo_request + ['ctype' => 'pch', 'pch' => $continue_npch]);
+          [, $sneo_image] = http_request($continue_url, $continue_cookies, $sneo_request + ['ctype' => 'img'] + ($has_steps ? ['pch' => $continue_npch] : []));
+          $layers_param = 'name="pch_file" value="img/' . $continue_npch . '"';
+          integration_test('ShiPainter NEO continuation offers its animation: ' . $theme . '/' . $contents,
+            static fn(): bool => str_contains($sneo_form, '<option value="pch" selected>') === $has_steps
+              && str_contains($sneo_form, 'name="pch" value="' . $continue_npch . '"') === $has_steps
+              && str_contains($sneo_form, $has_steps ? 'name="tools" value="sneo"' : '<option value="sneo" selected>')
+              && (!$has_steps || str_contains($sneo_animation, $layers_param))
+              && str_contains($sneo_image, 'name="image_canvas"')
+              && str_contains($sneo_image, $layers_param) === !$has_steps);
+        }
+      } finally {
+        file_put_contents($webroot . '/config.local.php', $sneo_config);
+        if (is_file($continue_npch_path)) unlink($continue_npch_path);
+      }
+      file_put_contents($continue_animation_path, 'NEO test replay');
       file_put_contents($continue_chi_path, 'ChickenPaint test layers');
       $continue_db->prepare('UPDATE board_log SET pchfile = ? WHERE tid = ?')
         ->execute([$continue_chi, $continue_fixture['tid']]);
