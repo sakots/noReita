@@ -31,8 +31,8 @@ ShiPainter NEO 目前为测试版，默认禁用。若要在留言板上试用�
 
 在留言板中选择 **ShiPainter NEO** 进行绘制，然后通过工具的“投稿”进入留言板的发帖表单。请附上正文并发布，确认图片的使用工具显示为 **ShiPainter NEO**。它也可用于回复绘图，以及从静态图片继续绘制。图层会以 `.npch` 的形式保存在与图片相同的位置，通过“继续绘画”可以恢复（ShiPainterNEO 1.0.0α9 及以后版本）。其中也包含隐藏的图层，因此获取该文件的人可以看到它们。如果总大小超过 `limits.paint_work_kb`，会询问是否只发布图片。启用“录制动画”后绘制时，绘制过程也会存入 `.npch`，可以从帖子的“动画”中播放。中途擦除的画也会留在过程中。如果仅绘制过程就超过上限，会询问是否去除绘制过程后发布。
 
-在“继续绘画”中，有绘制过程的图画可以选择“从动画继续”或“从图片继续”。“从动画继续”会保留图层和之前的绘制过程，“从图片继续”则从一张合并后的图片开始绘制。没有绘制过程、只有图层的图画，将工具选为 ShiPainter NEO 即可保留图层。
+在 ShiPainter NEO 投稿的“继续绘画”页面中，如果可以选择“从动画继续”，工具就会固定为 ShiPainter NEO。“从动画继续”会保留图层和之前的绘制过程。如果当前版本能读取这些过程，也可以撤销之前的操作。在同一页面选择“从图片继续”，则从一张合并后的图片开始，不保留图层和绘制过程。只有图层而没有绘制过程时，选用 ShiPainter NEO 即可保留图层。
 
-设置 `security.click_count`、`security.timer`（继续绘画时为 `security.continue_click_count`、`security.continue_timer`）后，操作次数或时间不足的画无法投稿，并会转到 `security.failure_url`（ShiPainterNEO 1.0.0α20 及以后版本）。画会保留在绘制者的浏览器中，返回绘图画面后可以继续画。
+设置 `security.click_count`、`security.timer`（继续绘画时为 `security.continue_click_count`、`security.continue_timer`）后，操作次数或时间不足的画无法投稿，并会转到 `security.failure_url`（ShiPainterNEO 1.0.0α20 及以后版本）。如果保存了草稿，可在同一浏览器中重新打开同一绘画页面来恢复。ShiPainterNEO β2 的 `send_header_count` 和 `send_header_timer` 是将操作次数和时间加入投稿数据的独立设置，noReita 不会设置这两项。
 
 开始运行后，也请查看[备份步骤](backup.md)。
