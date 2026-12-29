@@ -821,7 +821,15 @@ PHP;
           || !str_contains($paint_body, 'name="neo_record_steps" value="false"')
           || !str_contains(http_request($base_url, $cookies, $start, accept_language: 'zh-TW')[1], 'name="neo_language" value="zh-Hant"')
           || !str_contains(http_request($base_url, $cookies, $start + ['anime' => 'true'])[1], 'name="neo_record_steps" value="true"')
+          || str_contains($paint_body, 'neo_emulate_security_error')
           || str_contains($paint_body, 'neoLoader.js')) return false;
+      }
+      $settings['security']['click_count'] = '12';
+      $settings['security']['timer'] = '34';
+      $write_settings($settings);
+      [, $limited_body] = http_request($base_url, $cookies, $start);
+      foreach (['neo_emulate_security_error' => 'true', 'security_click' => '12', 'security_timer' => '34', 'security_url' => './security_c.html'] as $name => $value) {
+        if (!str_contains($limited_body, 'name="' . $name . '" value="' . $value . '"')) return false;
       }
       [$extra_file_status] = http_request($save_url, $cookies, $save + ['psd' => new CURLFile($picture)]);
       [$invalid_layers_status] = http_request($save_url, $cookies, $save + ['pch' => new CURLFile($picture)], ajax: true);

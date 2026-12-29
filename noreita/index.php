@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.15.2 lot.261229.4';
+const REITA_VER = 'v4.15.3 lot.261229.5';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -210,7 +210,7 @@ $dat['use_chicken'] = Config::bool('features.chickenpaint');
 $dat['use_klecks'] = Config::bool('features.klecks');
 $dat['use_tegaki'] = Config::bool('features.tegaki');
 $dat['use_axnos'] = Config::bool('features.axnos');
-$dat['use_shipainter_neo'] = PaintController::shiPainterNeoEnabled();
+$dat['use_shipainter_neo'] = Config::bool('features.shipainter_neo');
 
 $dat['select_palettes'] = Config::bool('features.select_palettes');
 $dat['pallets_dat'] = Config::array("drawing.palettes");
@@ -1701,6 +1701,14 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
       'neo_max_pch' => (string)(Config::int('limits.paint_work_kb') / 1024),
     ];
     if (isset($dat['ui_locale'])) $dat['shipainter_neo_params']['neo_language'] = $dat['ui_locale'];
+    if (isset($dat['security'])) {
+      $dat['shipainter_neo_params'] += [
+        'neo_emulate_security_error' => 'true',
+        'security_click' => $dat['security_click'],
+        'security_timer' => $dat['security_timer'],
+        'security_url' => $dat['security_url'],
+      ];
+    }
     if (isset($dat['imgfile'])) {
       $dat['shipainter_neo_params']['image_canvas'] = $dat['imgfile'];
       $layer_file = Config::string('paths.images') . pathinfo($dat['imgfile'], PATHINFO_FILENAME) . '.npch';
