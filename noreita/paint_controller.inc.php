@@ -1,14 +1,6 @@
 <?php
 
 final class PaintController {
-  public static function shiPainterNeoEnabled(): bool {
-    if (!Config::bool('features.shipainter_neo')) return false;
-    // 開発中のアプリは既存の描画時間・クリック数の制限に対応していない。
-    return !Config::string('security.failure_url')
-      || (!Config::string('security.click_count') && !Config::string('security.timer')
-        && !Config::string('security.continue_click_count') && !Config::string('security.continue_timer'));
-  }
-
   public static function continuePainting(ApplicationContext $context, string $type, ?int $replyTo): void {
     $no = (int)filter_input(INPUT_POST, 'no', FILTER_VALIDATE_INT);
     $image = (string)filter_input(INPUT_POST, 'img');

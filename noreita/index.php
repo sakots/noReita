@@ -210,7 +210,7 @@ $dat['use_chicken'] = Config::bool('features.chickenpaint');
 $dat['use_klecks'] = Config::bool('features.klecks');
 $dat['use_tegaki'] = Config::bool('features.tegaki');
 $dat['use_axnos'] = Config::bool('features.axnos');
-$dat['use_shipainter_neo'] = PaintController::shiPainterNeoEnabled();
+$dat['use_shipainter_neo'] = Config::bool('features.shipainter_neo');
 
 $dat['select_palettes'] = Config::bool('features.select_palettes');
 $dat['pallets_dat'] = Config::array("drawing.palettes");

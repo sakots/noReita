@@ -44,7 +44,7 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 ### [2026/12/29] v4.15.3
 
-- ShiPainter NEOで、投稿に必要な最小クリック数と最小時間の設定（`security.click_count`・`security.timer`など）が効かない問題を修正
+- 投稿に必要な最小クリック数と最小時間（`security.click_count`・`security.timer`など）を設定した掲示板でも、ShiPainter NEOを使えるように変更（ShiPainterNEO 1.0.0α20以降が必要）
 
 ### [2026/12/29] v4.15.2
 
