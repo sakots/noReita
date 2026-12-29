@@ -105,7 +105,7 @@ return [
     'tegaki' => true,
     // Axnos Paintのお絵かきアプリを選択可能にします。
     'axnos' => true,
-    // 開発中のShiPainter NEOを試験用に有効にします。
+    // ShiPainter NEOのベータ版を試す場合に有効にします。
     'shipainter_neo' => false,
     // 返信フォームからお絵かき投稿できるようにします。
     'oekaki_reply' => true,
