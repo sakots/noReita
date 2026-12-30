@@ -144,7 +144,7 @@ return [
   'admin_theme_page_background_end' => 'Background gradient end color',
   'admin_theme_preset' => 'Color preset',
   'admin_theme_preset_default' => ' (Theme default)',
-  'admin_theme_reply_text' => 'Reply text',
+  'admin_theme_reply_text' => 'Quoted text',
   'admin_theme_reset' => 'Reset to theme defaults',
   'admin_theme_save' => 'Save to site',
   'admin_theme_surface' => 'Post background',

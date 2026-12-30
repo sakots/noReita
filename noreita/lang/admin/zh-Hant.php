@@ -144,7 +144,7 @@ return [
   'admin_theme_page_background_end' => '背景漸層結束色',
   'admin_theme_preset' => '預設配色',
   'admin_theme_preset_default' => '（主題預設）',
-  'admin_theme_reply_text' => '回覆文字',
+  'admin_theme_reply_text' => '引用文字',
   'admin_theme_reset' => '還原主題預設配色',
   'admin_theme_save' => '儲存至網站',
   'admin_theme_surface' => '投稿背景',
