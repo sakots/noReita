@@ -305,6 +305,11 @@ button {
   width: 100% !important;
   height: 100% !important;
 }
+#appstage.is-fit .fit-shipainter > .NEO,
+#appstage.is-fit .fit-shipainter #neo-container {
+  width: 100% !important;
+  height: 100% !important;
+}
 #appstage.is-fit > #dyntools {
   position: relative;
   isolation: isolate;

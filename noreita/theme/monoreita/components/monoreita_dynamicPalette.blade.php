@@ -1,10 +1,12 @@
 <form name="Palette">
-  @if ($tool == 'neo')
+  @if (in_array($tool, ['neo', 'sneo'], true))
     <fieldset class="fit-controls">
       <legend>FIT!</legend>
       <input class="button" type="button" value="← FIT →" data-fit-start aria-expanded="false" aria-controls="appstage">
       <input class="button" type="button" value="{{ $ui['fit_exit'] }}" data-fit-exit>
     </fieldset>
+  @endif
+  @if ($tool == 'neo')
     <fieldset>
       <legend>TOOL</legend>
       <input class="button" type="button" value="{{ $ui['tool_left'] }}" onclick="Neo.setToolSide(true)">
