@@ -21,7 +21,7 @@
     threadBackground: { variable: '--eda-thread-background', default: '#99ccff' },
     threadText: { variable: '--eda-thread-text', default: '#000066' },
     noticeBackground: { variable: '--eda-notice-background', default: '#ffcccc' },
-    replyText: { variable: '--eda-reply-text', default: '#114411' }
+    replyText: { variable: '--eda-reply-text', default: '#007700' }
   };
 
   const overrideCss = `
@@ -37,8 +37,8 @@ input, textarea, select { border-color: var(--eda-button-border-inset, #036) var
 input[type=submit], input[name=upfile], button, .button { color: var(--eda-button-text, #fff) !important; background-color: var(--eda-button, #369) !important; border-color: var(--eda-button-border, #36f) var(--eda-button-border-inset, #036) var(--eda-button-border-inset, #036) var(--eda-button-border, #36f) !important; }
 .button a, .button a svg { color: var(--eda-button-text, #fff) !important; fill: var(--eda-button-text, #fff) !important; }
 .oyaname, .resname { border-color: var(--eda-button, #369) !important; }
-.oyaname:hover, .resname:hover, .resma { background-color: var(--eda-page-background, #ccc) !important; }
-.resma { color: var(--eda-reply-text, #141) !important; }
+.oyaname:hover, .resname:hover { background-color: var(--eda-page-background, #ccc) !important; }
+.resma { color: var(--eda-reply-text, #070) !important; }
 .limit { background-color: var(--eda-notice-background, #fcc) !important; }
 .oyat { background: var(--eda-thread-background, #9cf) !important; color: var(--eda-thread-text, #006) !important; }
 .delfo th, .delfo td { border-color: var(--eda-page-background, #ccc) !important; }

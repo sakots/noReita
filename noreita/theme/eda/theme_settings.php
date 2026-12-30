@@ -16,7 +16,7 @@ final class EdaThemeSettings {
     'button' => '#336699', 'buttonText' => '#ffffff',
     'inputBackground' => '#ffffff', 'inputText' => '#000000',
     'threadBackground' => '#99ccff', 'threadText' => '#000066',
-    'noticeBackground' => '#ffcccc', 'replyText' => '#114411',
+    'noticeBackground' => '#ffcccc', 'replyText' => '#007700',
   ];
 
   private const DARK_COLORS = [
@@ -72,7 +72,7 @@ final class EdaThemeSettings {
     'button' => '#996633', 'buttonText' => '#ffffff',
     'inputBackground' => '#eeeeee', 'inputText' => '#000000',
     'threadBackground' => '#6666cc', 'threadText' => '#ffccaa',
-    'noticeBackground' => '#dddd55', 'replyText' => '#114411',
+    'noticeBackground' => '#dddd55', 'replyText' => '#007700',
   ];
 
   private const RED_COLORS = [
@@ -83,7 +83,7 @@ final class EdaThemeSettings {
     'button' => '#669933', 'buttonText' => '#ffffff',
     'inputBackground' => '#eedddd', 'inputText' => '#000000',
     'threadBackground' => '#ffaaaa', 'threadText' => '#113300',
-    'noticeBackground' => '#99bbaa', 'replyText' => '#114411',
+    'noticeBackground' => '#99bbaa', 'replyText' => '#007700',
   ];
 
   private const REITA_COLORS = [

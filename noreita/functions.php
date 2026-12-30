@@ -130,7 +130,8 @@ function hashtag_link(string $hashtag): string {
 
 /* '>'色設定 */
 function quote(string $quote): string {
-  $quote = preg_replace("/(^|>)((&gt;|＞)[^<]*)/i", "\\1" . RE_START . "\\2" . RE_END, $quote);
+  // tobr()は改行を残すため、<br>の直後の改行も行頭とみなす。
+  $quote = preg_replace("/(^|>(?:\r?\n)?)((&gt;|＞)[^<]*)/i", "\\1" . RE_START . "\\2" . RE_END, $quote);
   return $quote;
 }
 
