@@ -32,15 +32,6 @@
       <hr>
     </header>
     <main>
-      @if (isset($shipainter_neo_params))
-        <section id="appstage">
-          <div class="neo-applet-paintbbs" data-width="{{$w}}" data-height="{{$h}}">
-            @foreach ($shipainter_neo_params as $name => $value)
-              <param name="{{$name}}" value="{{$value}}">
-            @endforeach
-          </div>
-        </section>
-      @else
       <!-- 動的パレットスクリプト -->
       <script>
         // パレットデータの初期化
@@ -67,6 +58,13 @@
       </script>
       <!-- 動的パレットスクリプトここまで -->
       <section id="appstage">
+        @if (isset($shipainter_neo_params))
+        <div class="neo-applet-paintbbs" data-width="{{$w}}" data-height="{{$h}}">
+          @foreach ($shipainter_neo_params as $name => $value)
+            <param name="{{$name}}" value="{{$value}}">
+          @endforeach
+        </div>
+        @else
         <div class="fit-editor">
         <div class="app" id="apps">
           <div class="neo-applet-paintbbs" data-width="{{$w}}" data-height="{{$h}}"></div>
@@ -118,11 +116,11 @@
           </script>
         </div>
         </div>
+        @endif
         <div class="palette" id="dyntools">
           @include('components.monoreita_dynamicPalette') <!-- 動的パレット -->
         </div>
       </section>
-      @endif
       <section>
         <div class="thread">
           <hr>

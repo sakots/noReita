@@ -68,7 +68,7 @@
         @else
           <input type="hidden" name="tools" value="{{$tool}}">
         @endif
-        @if ($tool == 'neo' || $tool == 'shi')
+        @if (in_array($tool, ['neo', 'shi', 'sneo'], true))
           <label for="palettes">{{ $ui['palette'] }}</label>
           @if ($select_palettes)
             <select name="palettes" id="palettes">

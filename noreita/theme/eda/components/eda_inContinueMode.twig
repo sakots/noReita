@@ -65,7 +65,7 @@
         {% else %}
           <input type="hidden" name="tools" value="{{ tool }}">
         {% endif %}
-        {% if tool == 'neo'  or  tool == 'shi' %}
+        {% if tool in ['neo', 'shi', 'sneo'] %}
           <label for="palettes">{{ ui.palette }}</label>
           {% if select_palettes %}
             <select name="palettes" id="palettes">

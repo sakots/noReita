@@ -6,8 +6,8 @@ function togglePaletteVisibility() {
   const paletteContainer = document.getElementById('palette-container');
   const selectedTool = toolsSelect.value;
 
-  // PaintBBS NEOまたはしぃペインターが選択されている場合のみパレットを表示
-  if (selectedTool === 'neo' || selectedTool === 'shi') {
+  // 動的パレットを使えるツールが選択されている場合のみパレットを表示
+  if (['neo', 'shi', 'sneo'].includes(selectedTool)) {
     paletteContainer.style.display = 'inline';
   } else {
     paletteContainer.style.display = 'none';

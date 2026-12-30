@@ -824,7 +824,14 @@ PHP;
           || !str_contains(http_request($base_url, $cookies, $start, accept_language: 'zh-TW')[1], 'name="neo_language" value="zh-Hant"')
           || !str_contains(http_request($base_url, $cookies, $start + ['anime' => 'true'])[1], 'name="neo_record_steps" value="true"')
           || str_contains($paint_body, 'neo_emulate_security_error')
-          || str_contains($paint_body, 'neoLoader.js')) return false;
+          || str_contains($paint_body, 'neoLoader.js')
+          || !str_contains($paint_body, 'dynamicPalette.js')
+          || substr_count($paint_body, '<form name="Palette">') !== 1
+          || str_contains($paint_body, 'data-fit-start')) return false;
+        $palette_file = $settings['drawing']['palettes'][0][1] ?? (require $webroot . '/config.php')['drawing']['palettes'][0][1];
+        $first_palette = explode(',', (string)file($webroot . '/' . $palette_file)[0]);
+        [, $palette_body] = http_request($base_url, $cookies, $start + ['palettes' => $palette_file]);
+        if (!str_contains($palette_body, 'Palettes[1] = "#' . trim($first_palette[2]) . '\\n#')) return false;
       }
       $settings['security']['click_count'] = '12';
       $settings['security']['timer'] = '34';
@@ -4203,6 +4210,7 @@ PHP;
           $layers_param = 'name="pch_file" value="img/' . $continue_npch . '"';
           integration_test('ShiPainter NEO continuation offers its animation: ' . $theme . '/' . $contents,
             static fn(): bool => str_contains($sneo_form, '<option value="pch" selected>') === $has_steps
+              && str_contains($sneo_form, 'name="palettes"')
               && str_contains($sneo_form, 'name="pch" value="' . $continue_npch . '"') === $has_steps
               && str_contains($sneo_form, $has_steps ? 'name="tools" value="sneo"' : '<option value="sneo" selected>')
               && (!$has_steps || str_contains($sneo_animation, $layers_param))

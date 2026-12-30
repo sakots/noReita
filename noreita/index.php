@@ -5,7 +5,7 @@
 //--------------------------------------------------
 
 // スクリプトのバージョン
-const REITA_VER = 'v4.15.7 lot.261230.1';
+const REITA_VER = 'v4.15.8 lot.261230.2';
 
 require_once __DIR__ . '/app_bootstrap.inc.php';
 $en = app_bootstrap(__DIR__);
@@ -1565,44 +1565,42 @@ function paint_form(ApplicationContext $context, string $continuation_type, ?int
   }
   $dat['security_url'] = Config::string('security.failure_url');
 
-  if ($tool !== 'sneo') {
-    //パレット設定
-    $lines = [];
-    $initial_palette = 'Palettes[0] = "#000000\n#FFFFFF\n#B47575\n#888888\n#FA9696\n#C096C0\n#FFB6FF\n#8080FF\n#25C7C9\n#E7E58D\n#E7962D\n#99CB7B\n#FCECE2\n#F9DDCF";';
-    foreach (Config::array('drawing.palettes') as $p_value) {
-      if ($p_value[1] == filter_input(INPUT_POST, 'palettes')) {
-        setcookie('palettec', $p_value[1], time() + (86400 * Config::int('board.cookie_days')));
-        if (is_array($p_value)) {
-          $lines = file($p_value[1]);
-        } else {
-          $lines = file($p_value);
-        }
-        break;
+  //パレット設定
+  $lines = [];
+  $initial_palette = 'Palettes[0] = "#000000\n#FFFFFF\n#B47575\n#888888\n#FA9696\n#C096C0\n#FFB6FF\n#8080FF\n#25C7C9\n#E7E58D\n#E7962D\n#99CB7B\n#FCECE2\n#F9DDCF";';
+  foreach (Config::array('drawing.palettes') as $p_value) {
+    if ($p_value[1] == filter_input(INPUT_POST, 'palettes')) {
+      setcookie('palettec', $p_value[1], time() + (86400 * Config::int('board.cookie_days')));
+      if (is_array($p_value)) {
+        $lines = file($p_value[1]);
+      } else {
+        $lines = file($p_value);
       }
+      break;
     }
-
-    $palette_language = $context->translation ?? new BoardTranslation('ja');
-    $DynP = [];
-    $arr_pal = [];
-    foreach ($lines as $i => $line) {
-      $line = charconvert(str_replace(["\r", "\n", "\t"], '', $line));
-      list($pid, $pname, $pal[0], $pal[2], $pal[4], $pal[6], $pal[8], $pal[10], $pal[1], $pal[3], $pal[5], $pal[7], $pal[9], $pal[11], $pal[12], $pal[13]) = explode(',', $line);
-      $DynP[] = '<option>' . $palette_language->paletteName(trim($pname)) . '</option>';
-      ksort($pal);
-      $arr_pal[] = 'Palettes[' . ($i + 1) . '] = "#' . implode('\n#', $pal) . '";';
-    }
-    $palette_messages = array_filter(
-      $palette_language->ui(),
-      static fn(string $key): bool => (bool)preg_match('/^palette_(name|delete|matrix|current)_/', $key),
-      ARRAY_FILTER_USE_KEY
-    );
-    // dynamicPalette.jsの確認メッセージも、画面と同じ言語にする。
-    $dat['palettes'] = 'window.paletteMessages = ' . json_encode($palette_messages, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';'
-      . $initial_palette . implode('', $arr_pal);
-    $dat['paint_help'] = $palette_language->paintHelp();
-    $dat['palsize'] = count($DynP) + 1;
-    $dat['dynp'] = implode('', $DynP);
   }
+
+  $palette_language = $context->translation ?? new BoardTranslation('ja');
+  $DynP = [];
+  $arr_pal = [];
+  foreach ($lines as $i => $line) {
+    $line = charconvert(str_replace(["\r", "\n", "\t"], '', $line));
+    list($pid, $pname, $pal[0], $pal[2], $pal[4], $pal[6], $pal[8], $pal[10], $pal[1], $pal[3], $pal[5], $pal[7], $pal[9], $pal[11], $pal[12], $pal[13]) = explode(',', $line);
+    $DynP[] = '<option>' . $palette_language->paletteName(trim($pname)) . '</option>';
+    ksort($pal);
+    $arr_pal[] = 'Palettes[' . ($i + 1) . '] = "#' . implode('\n#', $pal) . '";';
+  }
+  $palette_messages = array_filter(
+    $palette_language->ui(),
+    static fn(string $key): bool => (bool)preg_match('/^palette_(name|delete|matrix|current)_/', $key),
+    ARRAY_FILTER_USE_KEY
+  );
+  // dynamicPalette.jsの確認メッセージも、画面と同じ言語にする。
+  $dat['palettes'] = 'window.paletteMessages = ' . json_encode($palette_messages, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';'
+    . $initial_palette . implode('', $arr_pal);
+  $dat['paint_help'] = $palette_language->paintHelp();
+  $dat['palsize'] = count($DynP) + 1;
+  $dat['dynp'] = implode('', $DynP);
 
   if ($ctype == 'pch' || $ctype == 'spch') {
     $pchfile = filter_input(INPUT_POST, 'pch');
