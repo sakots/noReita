@@ -32,15 +32,6 @@
       <hr>
     </header>
     <main>
-      {% if shipainter_neo_params is defined %}
-        <section id="appstage">
-          <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}">
-            {% for name, value in shipainter_neo_params %}
-              <param name="{{ name }}" value="{{ value }}">
-            {% endfor %}
-          </div>
-        </section>
-      {% else %}
       <!-- 動的パレットスクリプト -->
       <script>
         // パレットデータの初期化
@@ -67,6 +58,13 @@
       </script>
       <!-- 動的パレットスクリプトここまで -->
       <section id="appstage">
+        {% if shipainter_neo_params is defined %}
+        <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}">
+          {% for name, value in shipainter_neo_params %}
+            <param name="{{ name }}" value="{{ value }}">
+          {% endfor %}
+        </div>
+        {% else %}
         <div class="fit-editor">
         <div class="app" id="apps">
           <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}"></div>
@@ -118,11 +116,11 @@
           </script>
         </div>
         </div>
+        {% endif %}
         <div class="palette" id="dyntools">
           {% include 'components/eda_dynamicPalette.twig' %} <!-- 動的パレット -->
         </div>
       </section>
-      {% endif %}
       <section>
         <div class="thread">
           <hr>
