@@ -1564,7 +1564,7 @@ PHP;
       && str_contains($admin_body, 'value="dark">dark</option>')
       && str_contains($admin_body, 'themeColorManager.js')
       && str_contains($admin_body, 'EDA_THEME_COLOR_PRESETS')
-      && str_contains($admin_body, 'css/mono/eda.min.css')
+      && str_contains($admin_body, 'css/mono/eda.min.css?v=lot.')
       && str_contains($admin_body, 'theme/starter/theme.css?v=1.0.0-')
       && $admin_css_position !== false && $custom_css_position !== false
       && $admin_css_position < $custom_css_position
@@ -4363,7 +4363,7 @@ PHP;
       && str_contains($monoreita_login_form_body, 'mode=admin_login')
       && $monoreita_login_status === 302
       && $monoreita_admin_status === 200
-      && str_contains($monoreita_admin_body, 'theme/monoreita/css/monoreita_index.min.css')
+      && str_contains($monoreita_admin_body, 'theme/monoreita/css/monoreita_index.min.css?v=lot.')
       && $monoreita_public_status === 200
       && str_contains($monoreita_public_body, 'class="admin-session-status"')
       && str_contains($monoreita_public_body, '管理者ログイン中')

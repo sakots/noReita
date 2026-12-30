@@ -4,7 +4,7 @@ return [
   'format' => 1,
   'id' => 'eda',
   'name' => 'eda',
-  'version' => 'lot.261230.3',
+  'version' => 'lot.261230.4',
   'engine' => 'twig',
   'requires' => [
     'php' => '8.2.0',
