@@ -33,6 +33,8 @@ ShiPainter NEOは現在ベータ版で、既定では無効です。試す掲示
 
 ShiPainter NEOで投稿した絵の「続きを描く」で「動画から」を選べる場合、ツールはShiPainter NEOに固定されます。「動画から」はレイヤーと前回までの手順を引き継ぎます。今の版で読める手順なら、「戻る」で以前の操作も取り消せます。同じ画面で「画像から」を選ぶと、レイヤーや手順を引き継がず、1枚の画像から始めます。手順が無くレイヤーだけがある絵は、ツールにShiPainter NEOを選ぶとレイヤーを引き継ぎます。
 
+描画画面のパレット欄（動的パレット）は、PaintBBS NEOと同じように使えます（ShiPainterNEO 1.0.0β15以降）。投稿フォームで選んだパレットの読み込み、14色の入れ替え・保存・明るさの変更、マトリクス、グラデーションに対応します。PaintBBS NEO専用の「FIT」と「TOOL」は表示しません。
+
 `security.click_count`・`security.timer`（続きを描くときは `security.continue_click_count`・`security.continue_timer`）を設定すると、手数や時間の足りない絵は投稿できず、`security.failure_url` に移ります（ShiPainterNEO 1.0.0α20以降）。保存した下書きがあれば、同じブラウザーで同じ描画画面を開き直すと復元できます。ShiPainterNEO β2の `send_header_count`・`send_header_timer` は手数・時間を投稿データに載せる別の設定で、noReitaは指定しません。
 
 運用開始後は[バックアップ手順](backup.md)も確認してください。

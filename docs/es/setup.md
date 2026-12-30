@@ -33,6 +33,8 @@ Elija **ShiPainter NEO** en el tablón, dibuje y pulse «Enviar» en la herramie
 
 Si al elegir «Continuar el dibujo» en una publicación de ShiPainter NEO aparece «Desde la animación», no se puede cambiar de herramienta. «Desde la animación» conserva las capas y los pasos anteriores. Si la versión actual puede leer esos pasos, se pueden deshacer las operaciones anteriores. Elegir «Desde la imagen» en esa misma pantalla permite empezar con una sola imagen, sin capas ni pasos. Si el dibujo tiene capas pero no pasos, se conservan las capas al seleccionar ShiPainter NEO.
 
+El panel de paletas (DynamicPalette) de la pantalla de dibujo funciona igual que con PaintBBS NEO (ShiPainterNEO 1.0.0β15 o posterior). Permite cargar la paleta elegida en el formulario, sustituir, guardar y cambiar el brillo de los 14 colores, y usar matrices y degradados. «FIT» y «TOOL», exclusivos de PaintBBS NEO, no se muestran.
+
 Si configura `security.click_count` o `security.timer` (`security.continue_click_count` o `security.continue_timer` al continuar un dibujo), los dibujos hechos con muy pocas operaciones o muy poco tiempo no se pueden enviar y se pasa a `security.failure_url` (ShiPainterNEO 1.0.0α20 o posterior). Si se guardó un borrador, vuelva a abrir la misma pantalla de dibujo en el mismo navegador para recuperarlo. `send_header_count` y `send_header_timer` de ShiPainterNEO β2 son ajustes independientes que añaden el número de operaciones y el tiempo a los datos de envío; noReita no los configura.
 
 Una vez que el tablón esté en funcionamiento, consulte también el [procedimiento de copia de seguridad](backup.md).

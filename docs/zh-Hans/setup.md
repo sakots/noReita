@@ -33,6 +33,8 @@ ShiPainter NEO 目前为测试版，默认禁用。若要在留言板上试用�
 
 在 ShiPainter NEO 投稿的“继续绘画”页面中，如果可以选择“从动画继续”，工具就会固定为 ShiPainter NEO。“从动画继续”会保留图层和之前的绘制过程。如果当前版本能读取这些过程，也可以撤销之前的操作。在同一页面选择“从图片继续”，则从一张合并后的图片开始，不保留图层和绘制过程。只有图层而没有绘制过程时，选用 ShiPainter NEO 即可保留图层。
 
+绘画页面的调色板面板（DynamicPalette）与 PaintBBS NEO 的用法相同（需要 ShiPainterNEO 1.0.0β15 或更高版本）。支持载入投稿表单中选择的调色板，替换、保存 14 种颜色及调整亮度，以及矩阵和渐变。PaintBBS NEO 专用的“FIT”和“TOOL”不会显示。
+
 设置 `security.click_count`、`security.timer`（继续绘画时为 `security.continue_click_count`、`security.continue_timer`）后，操作次数或时间不足的画无法投稿，并会转到 `security.failure_url`（ShiPainterNEO 1.0.0α20 及以后版本）。如果保存了草稿，可在同一浏览器中重新打开同一绘画页面来恢复。ShiPainterNEO β2 的 `send_header_count` 和 `send_header_timer` 是将操作次数和时间加入投稿数据的独立设置，noReita 不会设置这两项。
 
 开始运行后，也请查看[备份步骤](backup.md)。
