@@ -19,6 +19,34 @@ desde el `config.php` actualizado, y solo se sobrescriben las opciones que figur
 Cuando actualice el programa, suba también los `.htaccess`. Si su programa de FTP está configurado
 para no transferir archivos ocultos, compruébelos uno por uno.
 
+## Actualizar al último main por SFTP o FTPS
+
+Desde su propio ordenador puede actualizar el noReita v4 de un servidor al estado más reciente de la rama `main` de GitHub.
+`main` también contiene cambios aún no publicados. Haga siempre antes una [copia de seguridad](backup.md).
+
+En Windows solo hay que instalar [Git for Windows](https://gitforwindows.org/).
+En macOS y Linux se necesitan `git` y un `curl` compatible con el método que utilice (SFTP o FTPS).
+No se necesitan GitHub CLI, PHP ni Composer.
+
+1. Copie `scripts/.env.example` como `scripts/.env` e indique el protocolo, el nombre del servidor, el usuario, la contraseña y el directorio del servidor que contiene `index.php`.
+2. En Windows, haga doble clic en `scripts/update-remote.bat`. En macOS y Linux, ejecute lo siguiente.
+
+```bash
+bash scripts/update-remote.sh --dry-run  # solo comprueba la conexión y los archivos que se transferirán
+bash scripts/update-remote.sh            # responda y a la pregunta para actualizar
+```
+
+La primera vez que se conecte por SFTP se mostrará la huella digital del servidor. Responda `y` solo si coincide
+con la publicada por su proveedor de alojamiento.
+
+No se modifican `config.local.php`, la base de datos, las imágenes publicadas ni datos similares. Se sobrescriben `config.php`, `.htaccess` y los temas incluidos.
+No se eliminan los archivos sobrantes del servidor. Si la actualización se interrumpe, vuelva a ejecutar el script.
+Las bibliotecas de PHP (`vendor/`) se obtienen de la última versión publicada. Mientras el `composer.lock` de `main` difiera del de esa versión,
+el script se detiene sin transferir nada. No sirve para actualizar desde v3.
+
+`.env` contiene la contraseña. No lo publique ni lo suba al servidor.
+Para actualizar varios tablones, use archivos de configuración distintos e indíquelos así: `bash scripts/update-remote.sh ARCHIVO`.
+
 ## Subir por SSH a varias instalaciones
 
 Si omite los argumentos, se usa como origen el directorio `noreita/` del repositorio. Prepare antes

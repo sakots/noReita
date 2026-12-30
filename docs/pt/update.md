@@ -19,6 +19,34 @@ próprias da sua instalação somente em `config.local.php`. Os novos itens padr
 Ao atualizar o programa, envie também o `.htaccess`. Se o seu programa de FTP estiver configurado para não transferir
 arquivos ocultos, verifique isso separadamente.
 
+## Atualizar para o main mais recente por SFTP ou FTPS
+
+Do seu próprio computador, você pode atualizar o noReita v4 de um servidor para o estado mais recente do branch `main` do GitHub.
+O `main` também contém alterações ainda não lançadas. Sempre faça antes um [backup](backup.md).
+
+No Windows, basta instalar o [Git for Windows](https://gitforwindows.org/).
+No macOS e no Linux, são necessários o `git` e um `curl` compatível com o método utilizado (SFTP ou FTPS).
+GitHub CLI, PHP e Composer não são necessários.
+
+1. Copie `scripts/.env.example` para `scripts/.env` e informe o protocolo, o nome do servidor, o usuário, a senha e o diretório do servidor que contém o `index.php`.
+2. No Windows, dê um duplo clique em `scripts/update-remote.bat`. No macOS e no Linux, execute o seguinte.
+
+```bash
+bash scripts/update-remote.sh --dry-run  # apenas verifica a conexão e os arquivos a transferir
+bash scripts/update-remote.sh            # responda y à pergunta para atualizar
+```
+
+Na primeira conexão por SFTP, a impressão digital do servidor é exibida. Responda `y` somente se ela coincidir
+com a publicada pelo seu provedor de hospedagem.
+
+O `config.local.php`, o banco de dados, as imagens publicadas e dados semelhantes não são alterados. O `config.php`, o `.htaccess` e os temas incluídos são sobrescritos.
+Arquivos excedentes no servidor não são excluídos. Se a atualização parar no meio, execute o script novamente.
+As bibliotecas PHP (`vendor/`) são obtidas da versão mais recente. Enquanto o `composer.lock` do `main` for diferente do dessa versão,
+o script para sem transferir nada. Ele não serve para atualizar a partir da v3.
+
+O `.env` contém a senha. Não o publique nem o envie ao servidor.
+Para atualizar vários fóruns, use arquivos de configuração separados e indique-os assim: `bash scripts/update-remote.sh ARQUIVO`.
+
 ## Envio por SSH para várias instalações
 
 Se os argumentos forem omitidos, a pasta `noreita/` do repositório será usada como origem. Prepare antes o `vendor/` com

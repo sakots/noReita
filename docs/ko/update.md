@@ -19,6 +19,33 @@
 프로그램 본체를 업데이트할 때는 `.htaccess`도 업로드해 주세요. FTP 프로그램이
 숨김 파일을 전송하지 않도록 설정되어 있는 경우에는 개별적으로 확인해 주세요.
 
+## SFTP·FTPS로 최신 main으로 업데이트
+
+자신의 컴퓨터에서 서버의 noReita v4를 GitHub `main` 브랜치의 최신 상태로 업데이트할 수 있습니다.
+`main`에는 릴리스 전의 변경도 포함됩니다. 반드시 먼저 [백업](backup.md)하세요.
+
+Windows에서는 [Git for Windows](https://gitforwindows.org/)만 설치하면 됩니다.
+macOS·Linux에서는 `git`과, 사용할 방식(SFTP 또는 FTPS)을 지원하는 `curl`이 필요합니다.
+GitHub CLI, PHP, Composer는 필요하지 않습니다.
+
+1. `scripts/.env.example`을 `scripts/.env`로 복사하고 접속 방식, 호스트 이름, 사용자 이름, 비밀번호, 서버에서 `index.php`가 있는 디렉터리를 적습니다.
+2. Windows에서는 `scripts/update-remote.bat`을 더블 클릭합니다. macOS·Linux에서는 다음을 실행합니다.
+
+```bash
+bash scripts/update-remote.sh --dry-run  # 접속과 전송할 파일만 확인
+bash scripts/update-remote.sh            # 확인 질문에 y로 답하면 업데이트
+```
+
+SFTP로 처음 접속할 때는 서버의 핑거프린트가 표시됩니다. 호스팅 업체가 공개한 값과 일치할 때만 `y`로 답하세요.
+
+`config.local.php`, DB, 게시 이미지 등은 변경하지 않습니다. `config.php`, `.htaccess`, 포함된 테마는 덮어씁니다.
+서버에 남아 있는 불필요한 파일은 삭제하지 않습니다. 도중에 멈춘 경우에는 다시 실행하세요.
+PHP 라이브러리(`vendor/`)는 최신 릴리스에서 가져옵니다. `main`의 `composer.lock`이 최신 릴리스와 다른 동안에는
+아무것도 전송하지 않고 중지합니다. v3에서의 업데이트에는 사용할 수 없습니다.
+
+`.env`에는 비밀번호가 들어 있습니다. 공개하거나 서버에 업로드하지 마세요.
+여러 게시판을 업데이트하려면 설정 파일을 나누고 `bash scripts/update-remote.sh 설정파일`처럼 지정합니다.
+
 ## SSH로 여러 설치 위치에 업로드
 
 인수를 생략하면 저장소 안의 `noreita/`를 전송 원본으로 사용합니다. 미리

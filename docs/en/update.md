@@ -19,6 +19,34 @@ and only the items present in the local file are overridden.
 When you update the program files, upload the `.htaccess` files too. If your FTP client is set not to transfer
 hidden files, check them individually.
 
+## Updating to the latest main over SFTP or FTPS
+
+From your own computer, you can update noReita v4 on a server to the latest `main` branch on GitHub.
+`main` also contains changes that have not been released yet. Always make a [backup](backup.md) first.
+
+On Windows, you only need to install [Git for Windows](https://gitforwindows.org/).
+On macOS and Linux, you need `git` and a `curl` that supports the method you use (SFTP or FTPS).
+GitHub CLI, PHP, and Composer are not required.
+
+1. Copy `scripts/.env.example` to `scripts/.env`, and enter the protocol, host name, user name, password, and the directory on the server that contains `index.php`.
+2. On Windows, double-click `scripts/update-remote.bat`. On macOS and Linux, run the following.
+
+```bash
+bash scripts/update-remote.sh --dry-run  # Only check the connection and the files to transfer
+bash scripts/update-remote.sh            # Answer y to the question to update
+```
+
+The first time you connect over SFTP, the server's fingerprint is displayed. Answer `y` only if it matches
+the value published by your hosting provider.
+
+`config.local.php`, the DB, posted images, and similar data are not changed. `config.php`, `.htaccess`, and the bundled themes are overwritten.
+Extra files on the server are not deleted. If the update stops partway, run the script again.
+The PHP libraries (`vendor/`) are taken from the latest release. While `composer.lock` on `main` differs from the latest release,
+the script stops without transferring anything. It cannot be used to update from v3.
+
+`.env` contains your password. Do not publish it or upload it to the server.
+To update several boards, use separate settings files and specify one, as in `bash scripts/update-remote.sh SETTINGS_FILE`.
+
 ## Uploading to multiple installations over SSH
 
 If you omit the arguments, `noreita/` in the repository is used as the source. Prepare `vendor/` beforehand with
