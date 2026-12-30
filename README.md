@@ -42,7 +42,7 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 [すべての履歴はこちら](changelog.md)
 
-### 未リリース
+### [2026/12/31] v4.15.13
 
 - edaの管理画面のテーマカラーで、引用の色を変える項目の名前を「レス文字」から「引用文字」に修正
 - SFTP・FTPSでサーバー上の掲示板をGitHubのmainの最新に更新する設置者用スクリプト `scripts/update-remote.sh`・`scripts/update-remote.bat` を追加
