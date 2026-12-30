@@ -1,14 +1,14 @@
 {
-    "name": "sakots/noreita",
-    "description": "noReita oekaki bulletin board",
-    "license": "MIT",
-    "require": {
-        "php": ">=8.2",
-        "eftec/bladeone": "^5.0",
-        "twig/twig": "^3.32.1"
-    },
-    "config": {
-        "optimize-autoloader": true,
-        "sort-packages": true
-    }
+  "name": "sakots/noreita",
+  "description": "noReita oekaki bulletin board",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "eftec/bladeone": "^5.0",
+    "twig/twig": "^3.32.1"
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "sort-packages": true
+  }
 }

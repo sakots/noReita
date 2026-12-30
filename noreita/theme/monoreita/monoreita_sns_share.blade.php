@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="{{ $ui_locale ?? 'ja' }}">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	@include('components.monoreita_headCss')
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  @include('components.monoreita_headCss')
   <style>
     form.form_radio_sns_server {
       margin: 1em 0 0;
@@ -30,8 +30,8 @@
       -ms-user-select: none;
       user-select: none;
     }
-	</style>
-	<title>Share</title>
+  </style>
+  <title>Share</title>
   @include('components.monoreita_customCss')
 </head>
 <body>
