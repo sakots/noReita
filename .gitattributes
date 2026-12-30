@@ -1,0 +1,3 @@
+# Windowsのcore.autocrlfで改行が変わると実行できなくなるファイル
+*.sh text eol=lf
+scripts/update-remote.bat -text

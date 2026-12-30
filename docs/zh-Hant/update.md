@@ -16,6 +16,26 @@
 
 更新程式本體時，也請上傳 `.htaccess`。若 FTP 軟體設定為不傳送隱藏檔案，請個別確認。
 
+## 透過 SFTP、FTPS 更新至最新的 main
+
+可以從自己的電腦將伺服器上的 noReita v4 更新至 GitHub `main` 分支的最新狀態。`main` 也包含尚未發行的變更。請務必先進行[備份](backup.md)。
+
+在 Windows 上，只需安裝 [Git for Windows](https://gitforwindows.org/)。在 macOS 與 Linux 上，需要 `git` 以及支援所用方式（SFTP 或 FTPS）的 `curl`。不需要 GitHub CLI、PHP 與 Composer。
+
+1. 將 `scripts/.env.example` 複製為 `scripts/.env`，填寫連線方式、主機名稱、使用者名稱、密碼，以及伺服器上 `index.php` 所在的目錄。
+2. 在 Windows 上，按兩下 `scripts/update-remote.bat`。在 macOS 與 Linux 上，執行以下命令。
+
+```bash
+bash scripts/update-remote.sh --dry-run  # 僅確認連線與要傳送的檔案
+bash scripts/update-remote.sh            # 對確認提問回答 y 後更新
+```
+
+首次透過 SFTP 連線時，會顯示伺服器的指紋。僅在與主機服務商公布的值一致時才回答 `y`。
+
+不會變更 `config.local.php`、資料庫與投稿圖片等。會覆寫 `config.php`、`.htaccess` 與內附主題。不會刪除伺服器上多出的檔案。如果中途停止，請再次執行。PHP 函式庫（`vendor/`）取自最新發行版。當 `main` 的 `composer.lock` 與最新發行版不同時，不會傳送任何內容並中止。無法用於從 v3 更新。
+
+`.env` 中包含密碼。請勿公開或上傳至伺服器。要更新多個留言板時，請分別準備設定檔，並像 `bash scripts/update-remote.sh 設定檔` 這樣指定。
+
 ## 透過 SSH 上傳到多個安裝位置
 
 省略引數時，會使用儲存庫內的 `noreita/` 作為傳送來源。請事先以 `composer install --working-dir=noreita --no-dev --prefer-dist` 準備好 `vendor/`。

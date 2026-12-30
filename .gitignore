@@ -49,3 +49,6 @@ debug.local.php
 
 # sassコンパイル用のnode_modulesは除外する。
 node_modules/
+
+# 設置者の接続情報を含む設定ファイル
+.env
