@@ -1,5 +1,5 @@
 <Files ~ "\.blade.php?$">
-	deny from all
+  deny from all
 </Files>
 
 # テーマ設定SQLite DBと一時ジャーナルへのHTTPアクセスを拒否する。
