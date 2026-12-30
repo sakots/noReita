@@ -8,7 +8,7 @@
 const THEME_NAME = "eda";
 
 //テーマのバージョン
-const THEME_VER = "lot.261229.6";
+const THEME_VER = "lot.261230.0";
 
 // テンプレートエンジン。Twigテーマでは'twig'に変更します。
 const THEME_TEMPLATE_ENGINE = 'twig';
@@ -92,5 +92,5 @@ defined('PTIME_S') or define('PTIME_S', '秒');
 //＞が付いた時の書式
 //※RE_STARTとRE_ENDで囲むのでそれを考慮して
 //ここは変更せずにcssで設定するの推奨
-const RE_START = '<q class="re">';
-const RE_END = '</q>';
+const RE_START = '<span class="resma">';
+const RE_END = '</span>';

@@ -402,7 +402,7 @@ PHP;
     $failure_file = $webroot . '/thumbnail/.external-image-failures/' . hash('sha256', $image_url) . '.failure.dat';
     $post = ['invz' => 0, 'a_name' => 'Tester', 'a_url' => '', 'picfile' => '', 'pchfile' => '', 'sub' => 'Replies'];
     $parent = $repository->insertPost(['thread' => 1, 'age' => 1, 'tree' => 1, 'com' => 'Parent post'] + $post);
-    foreach ([$image_url, 'Visible earlier reply', 'Visible latest reply'] as $index => $comment) {
+    foreach ([$image_url, 'Visible earlier reply', "Visible latest reply\n>quoted line\n2 > 1"] as $index => $comment) {
       $repository->insertPost(['thread' => 0, 'parent' => $parent, 'comid' => $index + 1, 'com' => $comment] + $post);
     }
     try {
@@ -417,6 +417,8 @@ PHP;
           $latest = strpos($body, 'Visible latest reply');
           if ($status !== 200 || !str_contains($body, 'レス' . (3 - $limit) . '件省略')
             || str_contains($body, $image_url) || is_file($failure_file)
+            || ($limit !== 0 && (!str_contains($body, '<span class="resma">&gt;quoted line</span>')
+              || substr_count($body, 'class="resma"') !== 1))
             || ($limit === 0 ? ($earlier !== false || $latest !== false)
               : ($earlier === false || $latest === false || $earlier >= $latest))) {
             throw new RuntimeException("Unexpected reply preview for {$theme} with limit {$limit}");
