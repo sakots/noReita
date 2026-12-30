@@ -42,6 +42,10 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 [すべての履歴はこちら](changelog.md)
 
+### [2026/12/30] v4.15.9
+
+- ShiPainter NEOでも、描画画面とパレット欄を画面いっぱいに広げる「FIT」を使える機能を追加（ShiPainterNEO 1.0.0β16以降が必要）
+
 ### [2026/12/30] v4.15.8
 
 - ShiPainter NEOの描画画面でも、PaintBBS NEOと同じパレット欄を使える機能を追加（ShiPainterNEO 1.0.0β15以降が必要）

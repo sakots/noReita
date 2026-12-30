@@ -827,7 +827,9 @@ PHP;
           || str_contains($paint_body, 'neoLoader.js')
           || !str_contains($paint_body, 'dynamicPalette.js')
           || substr_count($paint_body, '<form name="Palette">') !== 1
-          || str_contains($paint_body, 'data-fit-start')) return false;
+          || !str_contains($paint_body, 'data-fit-start')
+          || !str_contains($paint_body, 'appFit.js')
+          || str_contains($paint_body, 'Neo.setToolSide')) return false;
         $palette_file = $settings['drawing']['palettes'][0][1] ?? (require $webroot . '/config.php')['drawing']['palettes'][0][1];
         $first_palette = explode(',', (string)file($webroot . '/' . $palette_file)[0]);
         [, $palette_body] = http_request($base_url, $cookies, $start + ['palettes' => $palette_file]);

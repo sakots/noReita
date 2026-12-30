@@ -288,6 +288,13 @@ button {
     height: 100% !important;
   }
 
+  // ShiPainter NEOの描画画面を、FITの領域いっぱいに広げる。
+  .fit-shipainter > .NEO,
+  .fit-shipainter #neo-container {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
   > #dyntools {
     position: relative;
     isolation: isolate;

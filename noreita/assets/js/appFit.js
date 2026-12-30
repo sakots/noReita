@@ -1,4 +1,4 @@
-// FIT owns page layout; NEO owns zoom, rendering and Float.
+// FIT owns page layout; NEO and ShiPainter NEO own zoom, rendering and full-window display.
 class AppFitManager {
   constructor() {
     this.stage = document.getElementById("appstage");
@@ -48,6 +48,12 @@ class AppFitManager {
 
   readyNeo() {
     const neo = window.Neo;
+    if (this.host && this.host.classList.contains("fit-shipainter")) {
+      // document.paintbbs is set once the drawing screen is open; full-window display moves it out of the host.
+      const ready = this.stage && this.stage.isConnected && neo && document.paintbbs === neo &&
+        typeof neo.resizeCanvas === "function" && this.host.querySelector("#neo-container");
+      return ready ? neo : null;
+    }
     const pageView = document.getElementById("neo-pageView");
     if (!this.stage || !this.stage.isConnected || !this.host || !this.host.isConnected ||
         !neo || neo.fullScreen || !neo.painter || !neo.painter.destCanvas ||
@@ -213,7 +219,8 @@ class AppFitManager {
     try {
       const neo = this.readyNeo();
       if (neo) {
-        neo.painter.setZoom(1);
+        // ShiPainter NEO keeps its zoom; its frame always fits the restored size.
+        if (neo.painter) neo.painter.setZoom(1);
         // Zoom changes the display buffer even when the host dimensions match.
         neo.resizeCanvas();
         this.lastWidth = this.host.clientWidth;

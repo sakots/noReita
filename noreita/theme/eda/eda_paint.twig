@@ -10,8 +10,8 @@
       <script src="{{ shipainter_neo_dir }}s-neo.js?{{ stime }}" defer></script>
     {% else %}
       <script src="{{ shared_js_path }}neoLoader.js?{{ stime }}" charset="utf-8"></script>
-      <script src="{{ shared_js_path }}appFit.js?{{ stime }}" charset="utf-8"></script>
     {% endif %}
+    <script src="{{ shared_js_path }}appFit.js?{{ stime }}" charset="utf-8"></script>
     {% include 'components/eda_customCss.twig' %}
   </head>
   <body id="paintmode">
@@ -59,10 +59,14 @@
       <!-- 動的パレットスクリプトここまで -->
       <section id="appstage">
         {% if shipainter_neo_params is defined %}
-        <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}">
-          {% for name, value in shipainter_neo_params %}
-            <param name="{{ name }}" value="{{ value }}">
-          {% endfor %}
+        <div class="fit-editor">
+        <div class="app fit-shipainter" id="apps">
+          <div class="neo-applet-paintbbs" data-width="{{ w }}" data-height="{{ h }}">
+            {% for name, value in shipainter_neo_params %}
+              <param name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+          </div>
+        </div>
         </div>
         {% else %}
         <div class="fit-editor">
