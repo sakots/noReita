@@ -634,6 +634,8 @@ final class ImageService {
     $now ??= time();
     $deleted = 0;
     foreach ($files as $file) {
+      // 直接アクセスを防ぐ規則は、日付が古くても残す。
+      if ($file === '.htaccess') continue;
       $path = $temp_dir . $file;
       if (!is_file($path)) continue;
       $modified = filemtime($path);

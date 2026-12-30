@@ -2902,13 +2902,17 @@ smoke_test('temporary images with long User-Agents are listed, authorized, found
     touch($directory . DIRECTORY_SEPARATOR . 'expired.tmp', $now - 86401);
     touch($directory . DIRECTORY_SEPARATOR . 'pchup-test-tmp.pch', $now - 301);
     touch($directory . DIRECTORY_SEPARATOR . 'recent.tmp', $now - 60);
+    $access_rule = $directory . DIRECTORY_SEPARATOR . '.htaccess';
+    file_put_contents($access_rule, 'Require all denied');
+    touch($access_rule, $now - 86401);
 
     return ImageService::cleanupTemporaryFiles($directory, 1, $now) === 2
       && !is_file($directory . DIRECTORY_SEPARATOR . 'expired.tmp')
       && !is_file($directory . DIRECTORY_SEPARATOR . 'pchup-test-tmp.pch')
-      && is_file($directory . DIRECTORY_SEPARATOR . 'recent.tmp');
+      && is_file($directory . DIRECTORY_SEPARATOR . 'recent.tmp')
+      && is_file($access_rule);
   } finally {
-    foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+    foreach (glob($directory . DIRECTORY_SEPARATOR . '{,.ht}*', GLOB_BRACE) ?: [] as $file) {
       if (is_file($file)) unlink($file);
     }
     if (is_dir($directory)) rmdir($directory);
