@@ -152,6 +152,9 @@ button {
 .NEO .color_text {
   color: #FFF;
 }
+.NEO .window_color_text {
+  color: #3A3A5C;
+}
 .NEO .color_bar {
   color: #6B6EA6;
 }
