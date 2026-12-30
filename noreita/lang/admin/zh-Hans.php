@@ -144,7 +144,7 @@ return [
   'admin_theme_page_background_end' => '背景渐变终止颜色',
   'admin_theme_preset' => '预设配色',
   'admin_theme_preset_default' => '（主题默认）',
-  'admin_theme_reply_text' => '回复文字',
+  'admin_theme_reply_text' => '引用文字',
   'admin_theme_reset' => '恢复主题默认配色',
   'admin_theme_save' => '保存到站点',
   'admin_theme_surface' => '投稿背景',

@@ -144,7 +144,7 @@ return [
   'admin_theme_page_background_end' => '背景の終端色',
   'admin_theme_preset' => '基準配色',
   'admin_theme_preset_default' => '（テーマ標準）',
-  'admin_theme_reply_text' => 'レス文字',
+  'admin_theme_reply_text' => '引用文字',
   'admin_theme_reset' => 'テーマ標準へ戻す',
   'admin_theme_save' => 'サイトに保存',
   'admin_theme_surface' => '記事の背景',
