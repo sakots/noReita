@@ -426,6 +426,24 @@ button {
   clear: left;
 }
 
+.postform :is(input, textarea, select, img, video, canvas) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.postform :is(img, video, canvas) {
+  height: auto;
+}
+.postform [data-post-preview] {
+  overflow-wrap: anywhere;
+}
+
+.tmpimg figure {
+  min-width: 0;
+}
+.tmpimg img {
+  max-width: 100%;
+  height: auto;
+}
 .tmpimg div.imgs {
   display: flex;
   flex-wrap: wrap;
@@ -571,6 +589,17 @@ button {
   }
   #paintmode footer {
     text-align: right;
+  }
+}
+@media screen and (max-width: 900px) {
+  .postform :is(table, tbody, tr:not([hidden]), td) {
+    display: block;
+  }
+  .postform td + td {
+    margin-bottom: 0.5em;
+  }
+  .postform textarea[name=com] {
+    width: 100%;
   }
 }
 @media screen and (max-width: 450px) {

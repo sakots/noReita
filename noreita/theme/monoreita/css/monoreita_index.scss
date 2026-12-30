@@ -420,7 +420,28 @@ button {
   clear: left;
 }
 
+// 入力欄や画像を、狭い画面でも枠の中に収める。
+.postform {
+  :is(input, textarea, select, img, video, canvas) {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+  :is(img, video, canvas) {
+    height: auto;
+  }
+  [data-post-preview] {
+    overflow-wrap: anywhere;
+  }
+}
+
 .tmpimg {
+  figure {
+    min-width: 0;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
   div.imgs {
     display: flex;
     flex-wrap: wrap;
@@ -565,6 +586,20 @@ button {
     }
     footer {
       text-align: right;
+    }
+  }
+}
+// 投稿フォームは、項目名の下に入力欄を置いて幅いっぱいに使う。
+@media screen and (max-width: 900px) {
+  .postform {
+    :is(table, tbody, tr:not([hidden]), td) {
+      display: block;
+    }
+    td + td {
+      margin-bottom: 0.5em;
+    }
+    textarea[name="com"] {
+      width: 100%;
     }
   }
 }
