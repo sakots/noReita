@@ -519,6 +519,7 @@ final class ExternalLinkPreviewService {
       && isset($parts['host']) && !isset($parts['user']) && !isset($parts['pass']);
   }
 
+  // OGPはHTMLの先頭にあるため、MAX_BYTESを超えるページは受信を打ち切って先頭部分だけを返す。
   /** @return string|false */
   private static function download(string $url, string $expected_type) {
     if (!function_exists('curl_init')) return false;
@@ -533,7 +534,7 @@ final class ExternalLinkPreviewService {
       $body = '';
       $location = '';
       $content_type = '';
-      $too_large = false;
+      $truncated = false;
       $curl = curl_init();
       curl_setopt_array($curl, [
         CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => false, CURLOPT_FOLLOWLOCATION => false,
@@ -541,14 +542,18 @@ final class ExternalLinkPreviewService {
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_PROXY => '', CURLOPT_RESOLVE => [$parts['host'] . ':' . $port . ':' . $ip],
-        CURLOPT_HEADERFUNCTION => static function ($curl, string $header) use (&$location, &$content_type, &$too_large): int {
+        CURLOPT_HEADERFUNCTION => static function ($curl, string $header) use (&$location, &$content_type): int {
           if (stripos($header, 'Location:') === 0) $location = trim(substr($header, 9));
           elseif (stripos($header, 'Content-Type:') === 0) $content_type = strtolower(trim(explode(';', substr($header, 13))[0]));
-          elseif (stripos($header, 'Content-Length:') === 0 && (int)trim(substr($header, 15)) > self::MAX_BYTES) { $too_large = true; return 0; }
           return strlen($header);
         },
-        CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$body, &$too_large): int {
-          if (strlen($body) + strlen($chunk) > self::MAX_BYTES) { $too_large = true; return 0; }
+        CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$body, &$truncated): int {
+          $remaining = self::MAX_BYTES - strlen($body);
+          if (strlen($chunk) > $remaining) {
+            $body .= substr($chunk, 0, $remaining);
+            $truncated = true;
+            return 0;
+          }
           $body .= $chunk;
           return strlen($chunk);
         },
@@ -556,8 +561,8 @@ final class ExternalLinkPreviewService {
       $success = curl_exec($curl);
       $code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
       curl_close($curl);
-      if ($success && $code === 200 && !$too_large && $body !== '' && ($content_type === '' || str_starts_with($content_type, $expected_type))) return $body;
-      if ($too_large || !in_array($code, [301, 302, 303, 307, 308], true) || $location === '') return false;
+      if (($success || $truncated) && $code === 200 && $body !== '' && ($content_type === '' || str_starts_with($content_type, $expected_type))) return $body;
+      if (!in_array($code, [301, 302, 303, 307, 308], true) || $location === '') return false;
       $url = ExternalImageService::resolveRedirectUrl($url, $location);
       if ($url === false) return false;
     }
