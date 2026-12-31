@@ -2973,6 +2973,24 @@ smoke_test('external link previews parse cached OGP metadata without fetching in
   }
 });
 
+smoke_test('X post links use the official embed API for author and text', static function (): bool {
+  $api = 'https://publish.x.com/oembed?omit_script=1&dnt=true&url=https%3A%2F%2Fx.com%2Fi%2Fstatus%2F20';
+  foreach (['https://x.com/jack/status/20', 'https://twitter.com/jack/status/20?s=20', 'https://mobile.twitter.com/i/web/status/20/photo/1', 'https://x.com/i/status/20#m'] as $url) {
+    if (ExternalLinkPreviewService::xPostApiUrl($url) !== $api) return false;
+  }
+  foreach (['https://x.com/jack', 'https://x.com.example.com/jack/status/20', 'https://example.com/x.com/jack/status/20', 'https://x.com/jack/status/20abc'] as $url) {
+    if (ExternalLinkPreviewService::xPostApiUrl($url) !== null) return false;
+  }
+  $json = json_encode([
+    'author_name' => 'A <3 & B', 'author_url' => 'https://x.com/jack',
+    'html' => '<blockquote class="twitter-tweet"><p lang="ja" dir="ltr">one &amp; two<br>three <a href="https://t.co/x">#tag</a></p>&mdash; A</blockquote>',
+  ], JSON_THROW_ON_ERROR);
+  return ExternalLinkPreviewService::metadataFromXPost($json)
+      === ['title' => 'A <3 & B (@jack)', 'description' => 'one & two three #tag', 'image' => '']
+    && ExternalLinkPreviewService::metadataFromXPost('{"error":"not found"}') === null
+    && ExternalLinkPreviewService::metadataFromXPost('<html>') === null;
+});
+
 foreach ([
   'valid account' => [200, '{"id":"account-id","username":"test"}', true],
   'unauthorized' => [401, '{"error":{"code":"AUTHENTICATION_FAILED"}}', false],

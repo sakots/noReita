@@ -111,7 +111,7 @@ if(!defined('THUMBNAIL_VER') || THUMBNAIL_VER < 20261008) {
 // external_image.inc
 check_file(__DIR__.'/external_image.inc.php', $startup_translation);
 require_once(__DIR__.'/external_image.inc.php');
-if(!defined('EXTERNAL_IMAGE_INC_VER') || EXTERNAL_IMAGE_INC_VER < 20260820) {
+if(!defined('EXTERNAL_IMAGE_INC_VER') || EXTERNAL_IMAGE_INC_VER < 20261231) {
   render_bootstrap_error($en ? 'Please update external_image.inc.php to the latest version.' : 'external_image.inc.phpを最新版に更新してください。', 500);
 }
 
