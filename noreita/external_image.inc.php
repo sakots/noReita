@@ -1,7 +1,7 @@
 <?php
 // external_image.inc.php for noReita (C) sakots 2026 MIT License
 
-const EXTERNAL_IMAGE_INC_VER = 20260820;
+const EXTERNAL_IMAGE_INC_VER = 20261231;
 
 /**
  * 本文中の外部画像を取得してサムネイル化する。
@@ -396,18 +396,20 @@ final class ExternalLinkPreviewService {
   /** @return array{title:string,description:string,image:string}|null */
   public function preview(string $url): ?array {
     if (!self::isPublicHttpUrl($url)) return null;
-    $path = $this->cache_dir . DIRECTORY_SEPARATOR . hash('sha256', $url) . '.json';
+    $x_api_url = self::xPostApiUrl($url);
+    $source_url = $x_api_url ?? $url;
+    $path = $this->cache_dir . DIRECTORY_SEPARATOR . hash('sha256', $source_url) . '.json';
     $cached = $this->readCachedPreview($path);
     if ($cached !== null) return $cached;
-    $failure_path = $this->cache_dir . DIRECTORY_SEPARATOR . hash('sha256', $url) . '.failure';
+    $failure_path = $this->cache_dir . DIRECTORY_SEPARATOR . hash('sha256', $source_url) . '.failure';
     if ($this->hasFreshFailure($failure_path) || $this->fetch_count >= self::MAX_FETCHES_PER_REQUEST) return null;
     $this->fetch_count++;
-    $html = self::downloadHtml($url);
-    if ($html === false) {
+    $body = self::download($source_url, $x_api_url === null ? 'text/html' : 'application/json');
+    if ($body === false) {
       $this->writeFailure($failure_path);
       return null;
     }
-    $preview = self::metadataFromHtml($html, $url);
+    $preview = $x_api_url === null ? self::metadataFromHtml($body, $url) : self::metadataFromXPost($body);
     if ($preview === null) {
       $this->writeFailure($failure_path);
       return null;
@@ -417,6 +419,28 @@ final class ExternalLinkPreviewService {
     if (is_string($payload) && @file_put_contents($path, $payload, LOCK_EX) !== false) @chmod($path, $this->file_permission);
     @unlink($failure_path);
     return $preview;
+  }
+
+  // Xは一般のUser-AgentにOGPを返さないため、投稿URLは公式のoEmbed APIで取得する。
+  public static function xPostApiUrl(string $url): ?string {
+    if (!preg_match('~^https?://(?:www\.|mobile\.)?(?:x|twitter)\.com/(?:i/web|i|\w{1,15})/status/(\d{1,20})(?=[/?#]|$)~i', $url, $match)) return null;
+    return 'https://publish.x.com/oembed?omit_script=1&dnt=true&url='
+      . rawurlencode('https://x.com/i/status/' . $match[1]);
+  }
+
+  /** @return array{title:string,description:string,image:string}|null */
+  public static function metadataFromXPost(string $json): ?array {
+    $data = json_decode($json, true);
+    if (!is_array($data) || !is_string($data['author_name'] ?? null) || !is_string($data['html'] ?? null)
+      || !preg_match('~<p\b[^>]*>(.*?)</p>~is', $data['html'], $text)) return null;
+    $author = $data['author_name'];
+    if (preg_match('~/(\w{1,15})$~', (string)($data['author_url'] ?? ''), $handle)) $author .= ' (@' . $handle[1] . ')';
+    // 表示名はHTMLではないため、cleanText()のタグ除去で欠けないようエスケープして渡す。
+    return [
+      'title' => self::cleanText(htmlspecialchars($author, ENT_QUOTES | ENT_HTML5), 200),
+      'description' => self::cleanText((string)preg_replace('~<br\b[^>]*>~i', ' ', $text[1]), 500),
+      'image' => '',
+    ];
   }
 
   /** @return array{title:string,description:string,image:string}|null */
@@ -495,8 +519,9 @@ final class ExternalLinkPreviewService {
       && isset($parts['host']) && !isset($parts['user']) && !isset($parts['pass']);
   }
 
+  // OGPはHTMLの先頭にあるため、MAX_BYTESを超えるページは受信を打ち切って先頭部分だけを返す。
   /** @return string|false */
-  private static function downloadHtml(string $url) {
+  private static function download(string $url, string $expected_type) {
     if (!function_exists('curl_init')) return false;
     for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; $redirects++) {
       if (!self::isPublicHttpUrl($url)) return false;
@@ -509,7 +534,7 @@ final class ExternalLinkPreviewService {
       $body = '';
       $location = '';
       $content_type = '';
-      $too_large = false;
+      $truncated = false;
       $curl = curl_init();
       curl_setopt_array($curl, [
         CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => false, CURLOPT_FOLLOWLOCATION => false,
@@ -517,14 +542,18 @@ final class ExternalLinkPreviewService {
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_PROXY => '', CURLOPT_RESOLVE => [$parts['host'] . ':' . $port . ':' . $ip],
-        CURLOPT_HEADERFUNCTION => static function ($curl, string $header) use (&$location, &$content_type, &$too_large): int {
+        CURLOPT_HEADERFUNCTION => static function ($curl, string $header) use (&$location, &$content_type): int {
           if (stripos($header, 'Location:') === 0) $location = trim(substr($header, 9));
           elseif (stripos($header, 'Content-Type:') === 0) $content_type = strtolower(trim(explode(';', substr($header, 13))[0]));
-          elseif (stripos($header, 'Content-Length:') === 0 && (int)trim(substr($header, 15)) > self::MAX_BYTES) { $too_large = true; return 0; }
           return strlen($header);
         },
-        CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$body, &$too_large): int {
-          if (strlen($body) + strlen($chunk) > self::MAX_BYTES) { $too_large = true; return 0; }
+        CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$body, &$truncated): int {
+          $remaining = self::MAX_BYTES - strlen($body);
+          if (strlen($chunk) > $remaining) {
+            $body .= substr($chunk, 0, $remaining);
+            $truncated = true;
+            return 0;
+          }
           $body .= $chunk;
           return strlen($chunk);
         },
@@ -532,8 +561,8 @@ final class ExternalLinkPreviewService {
       $success = curl_exec($curl);
       $code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
       curl_close($curl);
-      if ($success && $code === 200 && !$too_large && $body !== '' && ($content_type === '' || str_starts_with($content_type, 'text/html'))) return $body;
-      if ($too_large || !in_array($code, [301, 302, 303, 307, 308], true) || $location === '') return false;
+      if (($success || $truncated) && $code === 200 && $body !== '' && ($content_type === '' || str_starts_with($content_type, $expected_type))) return $body;
+      if (!in_array($code, [301, 302, 303, 307, 308], true) || $location === '') return false;
       $url = ExternalImageService::resolveRedirectUrl($url, $location);
       if ($url === false) return false;
     }
