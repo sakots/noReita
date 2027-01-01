@@ -19,14 +19,14 @@
 プログラム本体を更新するときは`.htaccess`もアップロードしてください。FTPソフトで
 隠しファイルを転送しない設定になっている場合は個別に確認してください。
 
-## SFTP・FTPSで最新のmainに更新
+## SFTP・FTPSで最新リリースに更新
 
-手元のパソコンから、サーバー上のnoReita v4をGitHubの `main` ブランチの最新に更新できます。
-`main` にはリリース前の変更も含まれます。必ず先に[バックアップ](backup.md)を取ってください。
+手元のパソコンから、サーバー上のnoReita v4をGitHubの[最新リリース](https://github.com/sakots/noReita/releases/latest)に更新できます。
+必ず先に[バックアップ](backup.md)を取ってください。
 
-Windowsでは[Git for Windows](https://gitforwindows.org/)だけをインストールします。
-macOS・Linuxでは `git` と、利用する方式（SFTPまたはFTPS）に対応した `curl` が必要です。
-GitHub CLI、PHP、Composerは不要です。
+Windowsでは[Git for Windows](https://gitforwindows.org/)だけをインストールします（付属のBashと `curl` を使います）。
+macOS・Linuxでは、利用する方式（SFTPまたはFTPS）に対応した `curl` が必要です。Gitは不要です。
+GitHub CLI、PHP、Composerはどの環境でも不要です。
 
 1. `scripts/.env.example` を `scripts/.env` にコピーし、接続方式、ホスト名、ユーザー名、パスワード、サーバー上で `index.php` があるディレクトリを書きます。
 2. Windowsでは `scripts/update-remote.bat` をダブルクリックします。macOS・Linuxでは次を実行します。
@@ -41,8 +41,7 @@ SFTPで初めて接続するときは、サーバーのフィンガープリン�
 
 `config.local.php`、DB、投稿画像などは変更しません。`config.php`、`.htaccess`、同梱テーマは上書きします。
 サーバー上の余分なファイルは削除しません。途中で止まった場合は、もう一度実行してください。
-PHPライブラリ（`vendor/`）は最新リリースから取得します。`main` の `composer.lock` が最新リリースと異なる間は、
-何も転送せずに中止します。v3からの更新には使えません。
+v3からの更新には使えません。
 
 `.env` にはパスワードが入ります。公開したり、サーバーへアップロードしたりしないでください。
 複数の掲示板を更新する場合は、設定ファイルを分けて `bash scripts/update-remote.sh 設定ファイル` のように指定します。
