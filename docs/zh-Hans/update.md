@@ -16,11 +16,11 @@
 
 更新程序本体时，也请上传 `.htaccess`。如果 FTP 软件设置为不传输隐藏文件，请另行确认。
 
-## 通过 SFTP、FTPS 更新到最新的 main
+## 通过 SFTP、FTPS 更新到最新发行版
 
-可以从自己的电脑将服务器上的 noReita v4 更新到 GitHub `main` 分支的最新状态。`main` 也包含尚未发布的变更。请务必先进行[备份](backup.md)。
+可以从自己的电脑将服务器上的 noReita v4 更新到 GitHub 上的[最新发行版](https://github.com/sakots/noReita/releases/latest)。请务必先进行[备份](backup.md)。
 
-在 Windows 上，只需安装 [Git for Windows](https://gitforwindows.org/)。在 macOS 和 Linux 上，需要 `git` 以及支持所用方式（SFTP 或 FTPS）的 `curl`。不需要 GitHub CLI、PHP 和 Composer。
+在 Windows 上，只需安装 [Git for Windows](https://gitforwindows.org/)（使用其中附带的 Bash 和 `curl`）。在 macOS 和 Linux 上，需要支持所用方式（SFTP 或 FTPS）的 `curl`，不需要 Git。任何环境都不需要 GitHub CLI、PHP 和 Composer。
 
 1. 将 `scripts/.env.example` 复制为 `scripts/.env`，填写连接方式、主机名、用户名、密码，以及服务器上 `index.php` 所在的目录。
 2. 在 Windows 上，双击 `scripts/update-remote.bat`。在 macOS 和 Linux 上，执行以下命令。
@@ -32,7 +32,7 @@ bash scripts/update-remote.sh            # 对确认提问回答 y 后更新
 
 首次通过 SFTP 连接时，会显示服务器的指纹。仅当它与主机服务商公布的值一致时才回答 `y`。
 
-不会更改 `config.local.php`、数据库和投稿图片等。会覆盖 `config.php`、`.htaccess` 和自带主题。不会删除服务器上多余的文件。如果中途停止，请再次执行。PHP 库（`vendor/`）从最新发行版获取。当 `main` 的 `composer.lock` 与最新发行版不同时，不会传输任何内容并中止。不能用于从 v3 更新。
+不会更改 `config.local.php`、数据库和投稿图片等。会覆盖 `config.php`、`.htaccess` 和自带主题。不会删除服务器上多余的文件。如果中途停止，请再次执行。不能用于从 v3 更新。
 
 `.env` 中包含密码。请勿公开或上传到服务器。要更新多个留言板时，请分别准备设置文件，并像 `bash scripts/update-remote.sh 设置文件` 这样指定。
 

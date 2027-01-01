@@ -42,6 +42,10 @@ noReitaは、ブラウザーで描いた絵や画像を投稿し、スレッド�
 
 [すべての履歴はこちら](changelog.md)
 
+### 未リリース
+
+- 設置者用の更新スクリプト `scripts/update-remote.sh`・`scripts/update-remote.bat` で、mainの代わりに最新リリースを取得するよう変更。macOS・LinuxではGitのインストールが不要
+
 ### [2026/12/31] v4.15.14
 
 - 本文に貼ったXの投稿URLで、リンクカードに投稿者名と本文が表示されない問題を修正

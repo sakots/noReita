@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Update an installed noReita v4 over SFTP or FTPS with the latest main branch from GitHub.
-# Requires Git and curl (both are included in Git for Windows). Settings are read from .env.
+# Update an installed noReita v4 over SFTP or FTPS with the latest release from GitHub.
+# Requires curl and tar (both are included in Git for Windows). Settings are read from .env.
 set -euo pipefail
 
 REPOSITORY_URL='https://github.com/sakots/noReita'
@@ -73,7 +73,7 @@ if [[ -n $SFTP_KEY ]]; then
   if [[ $SFTP_KEY != /* && $SFTP_KEY != [a-zA-Z]:/* ]]; then SFTP_KEY="$PWD/$SFTP_KEY"; fi
 fi
 
-for command in git curl tar cmp; do
+for command in curl tar; do
   command -v "$command" >/dev/null || die "Required command not found: $command"
 done
 transport=$PROTOCOL
@@ -163,15 +163,21 @@ fi
 # Native Windows programs do not understand /tmp, so use relative paths from here on.
 cd "$work_directory"
 
-printf 'Downloading the latest main branch...\n'
-git -c core.autocrlf=false -c advice.detachedHead=false clone --quiet --depth 1 --branch main "$REPOSITORY_URL.git" source
-revision=$(git -C source rev-parse --short HEAD)
+tag=$(curl -q --silent --show-error --fail --output release.html --write-out '%{redirect_url}' "$REPOSITORY_URL/releases/latest")
+tag=${tag##*/}
+[[ $tag =~ ^v[0-9.]+$ ]] || die 'The latest release could not be found.'
+printf 'Downloading noReita %s...\n' "$tag"
+curl -q --silent --show-error --fail --location --output release.tar.gz \
+  "$REPOSITORY_URL/releases/download/$tag/noReita_$tag.tar.gz"
+tar -xzf release.tar.gz noReita/noreita
+source=noReita/noreita
+[[ -f $source/vendor/autoload.php ]] || die 'The release does not contain the PHP libraries.'
 
 version_of() {
   sed -n "s/^const REITA_VER = '\(v[0-9][^']*\)'.*/\1/p" "$1"
 }
-new_version=$(version_of source/noreita/index.php)
-[[ -n $new_version ]] || die 'The version of the main branch could not be read.'
+new_version=$(version_of "$source/index.php")
+[[ -n $new_version ]] || die 'The version of the release could not be read.'
 
 printf 'Checking %s://%s:%s ...\n' "$PROTOCOL" "$HOST" "$PORT"
 { option url "$base_url/index.php"; option output remote-index.php; } > check.cfg
@@ -182,23 +188,9 @@ if [[ ${old_version%%.*} != "${new_version%%.*}" ]]; then
   die "Cannot update $old_version to $new_version. See docs/update.md."
 fi
 
-# The main branch has no vendor/. Take it from the latest release, which contains the same locked versions.
-tag=$(curl -q --silent --show-error --fail --output release.html --write-out '%{redirect_url}' "$REPOSITORY_URL/releases/latest")
-tag=${tag##*/}
-[[ $tag =~ ^v[0-9.]+$ ]] || die 'The latest release could not be found.'
-printf 'Downloading the PHP libraries of %s...\n' "$tag"
-curl -q --silent --show-error --fail --location --output release.tar.gz \
-  "$REPOSITORY_URL/releases/download/$tag/noReita_$tag.tar.gz"
-mkdir release
-tar -xzf release.tar.gz -C release noReita/noreita/composer.lock noReita/noreita/vendor
-if ! cmp -s source/noreita/composer.lock release/noReita/noreita/composer.lock; then
-  die "The PHP libraries of main differ from $tag. Nothing was uploaded; try again after the next release."
-fi
-
 # Only distributed files are listed. config.local.php, databases and posted images are never touched.
-(cd release/noReita/noreita && find vendor -type f) > files.txt
-git -C source/noreita -c core.quotePath=false ls-files >> files.txt
-mv release/noReita/noreita/vendor source/noreita/vendor
+# The PHP libraries come first so that the new code never runs without them.
+(cd "$source" && find vendor -type f && find . -path ./vendor -prune -o -type f -print | sed 's|^\./||') > files.txt
 total=$(( $(wc -l < files.txt) ))
 
 {
@@ -207,12 +199,12 @@ total=$(( $(wc -l < files.txt) ))
   while IFS= read -r file; do
     encode_path "$file"
     option url "$base_url/$REPLY"
-    option upload-file "source/noreita/$file"
+    option upload-file "$source/$file"
   done < files.txt
 } > upload.cfg
 
 printf '\nServer:  %s (%s)\n' "$HOST" "$REMOTE_DIR"
-printf 'Update:  %s -> %s (main %s)\n' "$old_version" "$new_version" "$revision"
+printf 'Update:  %s -> %s\n' "$old_version" "$new_version"
 printf 'Files:   %s (settings, databases and posted images are kept)\n\n' "$total"
 if [[ $mode == dry ]]; then
   cat files.txt
@@ -233,4 +225,4 @@ if ! transfer upload.cfg | {
 }; then
   die 'The upload stopped partway. Run this script again to complete the update.'
 fi
-printf 'Updated to %s (main %s). Open the board and check that it works.\n' "$new_version" "$revision"
+printf 'Updated to %s. Open the board and check that it works.\n' "$new_version"
